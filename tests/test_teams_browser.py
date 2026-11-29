@@ -174,9 +174,11 @@ def test_add_member_form_labels_and_button_line_up(page, live_server, team_facto
     ):
         page.goto(live_server + url)
         top = lambda selector: page.locator(f"{form} {selector}").first.bounding_box()["y"]  # noqa: E731
-        assert abs(top("label[for=user_id]") - top("label[for=role]")) < 1
+        # Design rule 4: the filter sits above the person picker, so the pickers and the button line up, side by side.
         assert abs(top("select#user_id") - top("select#role")) < 1
-        assert abs(top("select#user_id") - top("button[type=submit]")) < 3
+        box = page.locator(f"{form} select#user_id").first.bounding_box()
+        button = page.locator(f"{form} button[type=submit]").first.bounding_box()
+        assert abs((box["y"] + box["height"]) - (button["y"] + button["height"])) < 4  # on the row's line
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
