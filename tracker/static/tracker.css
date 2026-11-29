@@ -64,7 +64,26 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .button.danger { border-color: var(--danger); color: var(--danger); }
 
 label { display: block; margin-bottom: 4px; font-weight: 600; }
-input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+input, select, textarea { width: 100%; max-width: var(--field-m); padding: 8px 10px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+/* Field widths (docs/design-rules.md rule 4): a field takes the size of what it holds and never stretches past it,
+   however wide its box. M is the default; these name the fields that are S, L, XS or Text, in one place. */
+:root { --field-xs: 6rem; --field-s: 12rem; --field-m: 20rem; --field-l: 30rem; --field-text: 45rem; }
+textarea, .field-text,
+input[name="report_email_subject"], input[name="summary"], input[name="page_title"] { max-width: var(--field-text); }
+.field-l, input[type="email"], input[type="url"],
+select[name="user_id"], select[name="lead_user_id"], select[name="holder"], select[name="person"],
+input[name="smtp_host"], input[name="smtp_user"], input[name="smtp_from"], input[name="smtp_tenant_id"],
+input[name="smtp_client_id"], input[name="feedback_email"], input[name="access_infosec_email"] { max-width: var(--field-l); }
+.field-s, input[type="number"], input[type="date"], input[type="time"],
+select[name="role"], select[name="team_role"], select[name="status"], select[name="week"], select[name="weekday"],
+select[name="week_ending_weekday"], select[name="smtp_auth"], select[name="kind"], select[name="size"],
+select[name="sign_in"], select[name="admin"], input[name="code"] { max-width: var(--field-s); }
+.field-xs, input[name="smtp_port"], input[name="access_reminder_days"], input[name="moving_average_weeks"] { max-width: var(--field-xs); }
+input[type="checkbox"], input[type="radio"] { max-width: none; }
+@media (max-width: 600px) {  /* phones: every field fills the width */
+  input, select, textarea, .field-text, .field-l, .field-s, .field-xs,
+  input[name], select[name] { max-width: none; }
+}
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .form-row { margin-bottom: 12px; }
 .form-error { color: var(--danger); }
@@ -950,7 +969,13 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 5px 12px
 .section-table :is(th, td):first-child { padding-left: 20px; }
 .section-table :is(th, td):last-child { padding-right: 20px; }
 .section-table tr:last-child td { border-bottom: 0; }
-.inline-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.inline-form > div { display: flex; flex: 0 1 var(--field-m); flex-direction: column; min-width: 0; }  /* rule 4: sized */
+.inline-form > div:has(> select[name="user_id"]) { flex-basis: var(--field-l); }
+.inline-form > div:has(> select[name="role"]) { flex-basis: var(--field-s); }
+@media (max-width: 600px) {  /* phones: each field of a row on its own line, full width (rule 4) */
+  .inline-form > div, .inline-form > div:has(> select[name]) { flex-basis: 100%; }
+}
 .inline-form label { margin: 0 0 3px; font-size: .8125rem; font-weight: 600; }
 .inline-form input { padding: 7px 10px; font-size: .9rem; }
 .preview-week { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
@@ -968,11 +993,13 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 5px 12px
 .team-place.is-unset, .team-header-place.is-unset { font-style: italic; }
 .region-mark { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--region); vertical-align: 1px; }
 .team-move { align-items: flex-end; }
+.team-move .archive-text { flex: 0 1 var(--field-m); }  /* the team field keeps its size; Move… follows it (rule 4) */
+@media (max-width: 600px) { .team-move .archive-text { flex-basis: 100%; } }
 .team-add { padding: 16px 20px; border-top: 1px solid var(--border); }
 .team-add { align-items: start; }
 .team-add select { padding: 7px 10px; font-size: .9rem; }
-.team-add .select-filter { margin: 6px 0 0; }
-.team-add > .button { margin-top: calc(.8125rem * 1.5 + 3px); }
+.team-add .select-filter { margin: 0 0 6px; }  /* above its picker, the same width (rule 4.3) */
+.select-filter { max-width: var(--field-l); }
 .move-confirm { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Teams: the tree card beside the chosen team (or the New team form); one column under 900px. */

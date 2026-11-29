@@ -53,3 +53,30 @@ something to type into. Before this rule, card edges stood only 1.1 to 1.4:1 fro
   moved from #9a5b00 to #925600 (4.7:1 on the page, 5.9:1 on white).
 
 The PDF and PNG report keeps its own white palette, with the stronger border but no shadows.
+
+## 4. Size a field to what it holds
+
+A field's width tells people what kind of answer goes there. A drop-down of three one-word roles stretched across a
+wide card looks like it wants a paragraph, and the eye has to travel to find a short value. Before this rule, every
+text field, drop-down and text box was 100% wide with no limit, so the same field changed size with every screen.
+
+Five sizes, by what the field holds:
+
+| Size | Width | For |
+|---|---|---|
+| XS | 6rem (96px) | codes and small numbers: port, limits, counts |
+| S | 12rem (192px) | short choices and dates: role, status, method, week, any date |
+| M (default) | 20rem (320px) | names and single picks: tracker, team, region, location, business line; searches |
+| L | 30rem (480px) | people and addresses: person pickers (name and email), email addresses, server names |
+| Text | up to 45rem (720px) | sentences: descriptions, email subjects and messages, feedback |
+
+- **Width follows the content.** A field never grows past its size, however wide its card.
+- **Rows read left to right, then act.** Fields in a row keep their sizes, lined up from the left, and the button
+  sits right after the last field, not pushed to the far edge.
+- **A picker's filter belongs to the picker.** "Filter people" takes the picker's width, straight above it.
+- **Side by side only when both fit**; each field keeps its size.
+- **Phones (600px and under): every field fills the width.**
+
+Applied in `tracker.css`: the `--field-xs` to `--field-text` tokens; `input, select, textarea` default to M, text
+boxes to Text, and one block names the S, L and XS fields (by type and name, or the classes `.field-xs`, `.field-s`,
+`.field-l`, `.field-text`). `.inline-form` rows and the Team move row follow the row rule.
