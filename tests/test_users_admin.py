@@ -18,7 +18,7 @@ from tracker.auth.accounts import (
 )
 from tracker.auth.guards import TEAM_WITH_SETS_MESSAGE
 from tracker.auth.passwords import verify_password
-from tracker.auth.permissions import permission_sources
+from tracker.auth.permissions import PERMISSIONS, permission_sources
 from tracker.auth.roles import tracker_access_routes, tracker_roles
 from tracker.models import AuditLog, TeamMember, TrackerRegion, User
 
@@ -750,7 +750,7 @@ def test_access_page_header_and_sections(client, user_manager, user_factory, tea
         )
         assert f'id="{card}"' in raw
     admin_page = _visible(client, admin)
-    assert "All 10 permissions come from being an administrator." in admin_page
+    assert f"All {len(PERMISSIONS)} permissions come from being an administrator." in admin_page
 
 
 def test_access_page_lists_region_grants_of_active_and_disabled_people(
