@@ -107,7 +107,7 @@
     {% endmacro %}
     {% for y in years %}
     <section class="target-year" aria-labelledby="year-{{ y.year }}">
-      <h3 class="target-year-head" id="year-{{ y.year }}">{{ y.year }} <span data-year-total="{{ y.year }}"></span></h3>
+      <div class="target-year-head"><h3 id="year-{{ y.year }}">{{ y.year }}</h3><span data-year-total="{{ y.year }}"></span></div>
       {% if fold and y.finished %}
       <details class="target-finished" data-finished-fold{% if fold_open %} open{% endif %}>
         <summary>Show {{ y.finished|length }} finished month{{ '' if y.finished|length == 1 else 's' }}</summary>

@@ -618,6 +618,8 @@ def test_targets_page_groups_months_under_years(client, db, tracker_factory, use
     html = client.get(f"/trackers/{tracker.id}/targets").get_data(as_text=True)
     assert html.index('id="year-2026"') < html.index('id="year-2027"') < html.index('id="year-2028"')
     assert 'data-year-total="2027"' in html
+    # The heading is the year alone, so a screen reader says "2027" once; the total sits beside it.
+    assert '<h3 id="year-2027">2027</h3>' in html
     assert '<h4 id="month-2027-01">January 2027</h4>' in html
 
 

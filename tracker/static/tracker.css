@@ -568,8 +568,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus-ring)
 .fill-tools-sep { align-self: stretch; width: 1px; background: var(--border); }
 .target-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; padding: 16px 20px 20px; }
 .target-year { padding: 0 0 4px; }
-.target-year-head { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 16px 20px 0; font-size: 1rem; }
-.target-year-head span { color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.target-year-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px 0; }
+.target-year-head h3 { margin: 0; font-size: 1rem; }
+.target-year-head span { color: var(--muted); font-size: .8125rem; }
 .target-finished { margin: 12px 20px 0; border: 1px solid var(--border); border-radius: 8px; }
 .target-finished > summary { padding: 10px 12px; color: var(--primary); font-size: .875rem; font-weight: 600; cursor: pointer; }
 .target-finished[open] > summary { border-bottom: 1px solid var(--border); }

@@ -126,7 +126,7 @@
     });
     Object.keys(years).forEach(function (y) {
       var el = form.querySelector('[data-year-total="' + y + '"]');
-      if (el) el.textContent = num(years[y]) + " planned in " + y;
+      if (el) el.textContent = num(years[y]) + " planned";  // beside the year's heading, not in it
     });
     if (note) {
       note.textContent = changed ? changed + " week" + (changed === 1 ? "" : "s") + " changed, not saved yet" : savedNote;
