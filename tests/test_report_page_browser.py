@@ -359,6 +359,51 @@ def test_glance_chart_marks_the_report_week_and_every_week(page, live_server, se
     expect(host.locator("svg text", has_text=re.compile(r"^25$")).first).to_be_visible()
 
 
+@pytest.fixture
+def two_years(db, tracker_factory, user_factory, grant):
+    """A tracker of 104 weeks (4 Sep 2026 to 25 Aug 2028), 10 a week planned and two weeks recorded."""
+    tracker = tracker_factory(
+        name="Long tracker", first_week_ending=date(2026, 9, 4), last_week_ending=date(2028, 8, 25)
+    )
+    viewer = user_factory()
+    grant(viewer, tracker, "viewer")
+    group = Group(tracker_id=tracker.id, name="LD5", baseline=1040, sort_order=1)
+    db.add(group)
+    db.flush()
+    for n in range(104):
+        db.add(Week(tracker_id=tracker.id, week_ending=date(2026, 9, 4) + timedelta(weeks=n), target=10))
+    for quantity, day, week in ((8, date(2026, 9, 3), WEEKS[0]), (12, date(2026, 9, 10), WEEKS[1])):
+        db.add(
+            CompletionEntry(
+                tracker_id=tracker.id, group_id=group.id, quantity=quantity, entry_date=day, week_ending=week
+            )
+        )
+    db.commit()
+    return SimpleNamespace(tracker=tracker, viewer=viewer)
+
+
+WEEK_LABELS = """() => {
+  const axis = echarts.getInstanceByDom(document.querySelector('.chart-host-remaining-glance')).getOption().xAxis[0];
+  const labels = [];
+  for (let v = axis.min; v <= axis.max; v += 7) labels.push(axis.axisLabel.formatter(v));
+  return labels;
+}"""
+
+
+def test_glance_chart_labels_months_on_a_two_year_tracker(page, live_server, two_years):
+    open_glance(page, live_server, two_years)
+    labelled = [t for t in page.evaluate(WEEK_LABELS) if t]
+    assert labelled[:5] == ["Sep\n2026", "Oct", "Nov", "Dec", "Jan\n2027"]
+    assert len(labelled) >= 24 and all(re.fullmatch(r"[A-Z][a-z]{2}(\n\d{4})?", t) for t in labelled)
+    assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
+
+
+def test_glance_chart_labels_every_week_on_a_short_tracker(page, live_server, seeded):
+    open_glance(page, live_server, seeded)
+    labels = page.evaluate(WEEK_LABELS)
+    assert labels[:2] == ["4\nSep", "11"] and all(labels)
+
+
 def test_glance_chart_draws_every_target(page, live_server, seeded, db):
     add_targets(db, seeded.tracker)
     open_glance(page, live_server, seeded, week="2026-09-11")

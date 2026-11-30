@@ -163,12 +163,30 @@
     return Math.round(value).toLocaleString("en-GB") + " left";
   }
 
-  // The tick label: the day number, with the month name under the first week ending of each month.
-  function weekTick(first) {
+  // The tick labels by the chart's length, the rule and the values of glance_tick_labels in report/charts.py: every
+  // week up to 30 weeks, every second week up to 60 (each with the month under the first of a new month), then the
+  // first week of each month as the month name (the year under it on January and on the first label), then quarters.
+  var GLANCE_EVERY_WEEK_MAX = 30;
+  var GLANCE_EVERY_SECOND_MAX = 60;
+  var GLANCE_MONTHLY_MAX = 130;
+  var QUARTER_MONTHS = ["Jan", "Apr", "Jul", "Oct"];
+
+  function weekTick(low, high) {
+    var count = Math.round((high - low) / 7) + 1;
+    var step = count <= GLANCE_EVERY_WEEK_MAX ? 1 : 2;
     return function (value) {
+      var index = Math.round((value - low) / 7);
       var d = dateParts(dayIso(value));
-      var before = dateParts(dayIso(value - 7));
-      return value === first || before.month !== d.month ? d.day.replace(/^0/, "") + "\n" + d.month : d.day.replace(/^0/, "");
+      if (count <= GLANCE_EVERY_SECOND_MAX) {
+        if (index % step) return "";
+        var day = d.day.replace(/^0/, "");
+        // The month shows when it differs from the last labelled week's.
+        return index === 0 || dateParts(dayIso(value - 7 * step)).month !== d.month ? day + "\n" + d.month : day;
+      }
+      var newMonth = index === 0 || dateParts(dayIso(value - 7)).month !== d.month;
+      var shown = newMonth && (index === 0 || count <= GLANCE_MONTHLY_MAX || QUARTER_MONTHS.indexOf(d.month) >= 0);
+      if (!shown) return "";
+      return index === 0 || d.month === "Jan" ? d.month + "\n" + d.year : d.month;
     };
   }
 
@@ -394,7 +412,7 @@
         xAxis: {
           type: "value", min: low, max: high, interval: 7,
           name: "Week ending", nameLocation: "middle", nameGap: 44, nameTextStyle: { color: muted, fontSize: 12, fontWeight: 600 },
-          axisLabel: { formatter: weekTick(low), color: ink, hideOverlap: true, lineHeight: 15, fontSize: 12, showMinLabel: true, showMaxLabel: true },
+          axisLabel: { formatter: weekTick(low, high), color: ink, hideOverlap: true, lineHeight: 15, fontSize: 12, showMinLabel: true, showMaxLabel: true },
           axisTick: { show: true }, splitLine: { show: false }
         },
         yAxis: {
