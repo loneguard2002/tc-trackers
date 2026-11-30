@@ -17,6 +17,7 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "tracker" / "templates"
 EXEMPT = {
     Path("mail/email_body.html"),
     Path("mail/reminder.html"),
+    Path("guide/print.html"),
     Path("report/print.html"),
     Path("mail/feedback/_layout.html"),
     Path("mail/feedback/new.html"),
