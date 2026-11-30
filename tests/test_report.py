@@ -874,6 +874,13 @@ def test_glance_tick_labels_by_length():
     two = glance_tick_labels(low, low + timedelta(weeks=103))  # 104 weeks: months, the year on January
     labelled = [t for t in two if t]
     assert labelled[:5] == ["Sep\n2026", "Oct", "Nov", "Dec", "Jan\n2027"] and len(labelled) == 24
+    end_of_may = date(2026, 5, 29)  # the last week ending of May: no label of its own, the year moves to June
+    assert [t for t in glance_tick_labels(end_of_may, end_of_may + timedelta(weeks=60)) if t][:2] == [
+        "Jun\n2026",
+        "Jul",
+    ]
+    late = glance_tick_labels(low, low + timedelta(weeks=114))  # a two-year tracker running late: quarters
+    assert [t for t in late if t][:3] == ["Oct\n2026", "Jan\n2027", "Apr"]
     long = glance_tick_labels(low, low + timedelta(weeks=159))  # 160 weeks: quarters, the year on the first shown
     assert [t for t in long if t][:3] == ["Oct\n2026", "Jan\n2027", "Apr"]
 
@@ -885,13 +892,23 @@ def test_classic_and_email_pictures_name_the_year_past_a_year():
     assert date_format(date(2026, 9, 4), date(2028, 8, 25)) == "%b %Y"  # 104 weeks
 
 
+def test_a_year_long_picture_keeps_day_and_month_whatever_the_axis_margins():
+    from tracker.report.charts import _date_axis, _new_figure
+
+    weeks = [date(2026, 9, 4) + timedelta(weeks=n) for n in range(52)]
+    _, ax = _new_figure("")
+    ax.plot(weeks, range(52))
+    _date_axis(ax)
+    assert ax.xaxis.get_major_formatter().fmt == "%d %b"
+
+
 def test_a_very_long_glance_picture_ticks_only_its_labels():
     from tracker.report.charts import glance_ticks
 
     low = date(2026, 9, 4)
     ticks, labels = glance_ticks(low, low + timedelta(weeks=159))
     assert len(ticks) == len(labels) == 12 and all(labels) and ticks[0] == date(2026, 10, 2)
-    ticks, labels = glance_ticks(low, low + timedelta(weeks=103))  # up to 130 weeks: a tick on every week
+    ticks, labels = glance_ticks(low, low + timedelta(weeks=103))  # up to 110 weeks: a tick on every week
     assert len(ticks) == 104 and len([t for t in labels if t]) == 24
 
 

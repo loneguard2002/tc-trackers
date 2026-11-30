@@ -110,7 +110,8 @@ def date_format(first: date, last: date) -> str:
 
 
 def _date_axis(ax) -> None:
-    low, high = (day.date() for day in num2date(ax.get_xlim()))
+    # The data's span, not the axis limits: those add margins that would tip a year-long tracker past a year.
+    low, high = (day.date() for day in num2date(ax.dataLim.intervalx))
     ax.xaxis.set_major_formatter(DateFormatter(date_format(low, high)))
 
 
@@ -193,15 +194,15 @@ def glance_plan_points(rows: list[WeekRow]) -> tuple[list[date], list[float]]:
 # How many weeks the glance chart labels each way. report-charts.js (weekTick) mirrors these values and the rule.
 GLANCE_EVERY_WEEK_MAX = 30
 GLANCE_EVERY_SECOND_MAX = 60
-GLANCE_MONTHLY_MAX = 130
+GLANCE_MONTHLY_MAX = 110  # about 30 months of labels touch in the 7-inch image from 116 weeks
 QUARTER_MONTHS = (1, 4, 7, 10)
 
 
 def glance_tick_labels(low: date, high: date) -> list[str]:
     """One label per week ending from ``low`` to ``high`` (``""`` for a week left unlabelled), by the chart's length:
     every week, then every second week (each with the month under the first of a new month), then only the first
-    week of each month as the month name (the year under it on January and on the first label), then only January,
-    April, July and October (the year under the first shown and under January)."""
+    week of each month as the month name, then only January, April, July and October; in both, the year sits under
+    the first label shown and under January."""
     weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
     count = len(weeks)
     labels: list[str] = []
@@ -218,7 +219,9 @@ def glance_tick_labels(low: date, high: date) -> list[str]:
     quarters = count > GLANCE_MONTHLY_MAX
     previous, first_shown = None, True
     for week in weeks:
-        new_month = previous is None or week.month != previous.month
+        # The first week starts a month only when it is that month's first week ending; a late one would print its
+        # month a week before the next month's label.
+        new_month = week.day <= 7 if previous is None else week.month != previous.month
         previous = week
         if not new_month or (quarters and week.month not in QUARTER_MONTHS):
             labels.append("")

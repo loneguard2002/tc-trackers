@@ -168,7 +168,7 @@
   // first week of each month as the month name (the year under it on January and on the first label), then quarters.
   var GLANCE_EVERY_WEEK_MAX = 30;
   var GLANCE_EVERY_SECOND_MAX = 60;
-  var GLANCE_MONTHLY_MAX = 130;
+  var GLANCE_MONTHLY_MAX = 110;
   var QUARTER_MONTHS = ["Jan", "Apr", "Jul", "Oct"];
 
   function weekTick(low, high) {
@@ -189,8 +189,10 @@
     };
   }
 
+  // The first week starts a month only when it is that month's first week ending (as in glance_tick_labels).
   function monthStart(value, index) {
-    return index === 0 || dateParts(dayIso(value - 7)).month !== dateParts(dayIso(value)).month;
+    if (index === 0) return Number(dateParts(dayIso(value)).day) <= 7;
+    return dateParts(dayIso(value - 7)).month !== dateParts(dayIso(value)).month;
   }
 
   // The first labelled week of a chart in months or quarters, which carries the year.

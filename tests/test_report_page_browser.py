@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from conftest import browser_sign_in
 from playwright.sync_api import expect
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from tracker.models import CompletionEntry, Group, Week
 
@@ -408,6 +408,16 @@ def test_a_very_long_glance_chart_shows_quarters_and_ticks_only_them(page, live_
     axis = glance_option(page)["xAxis"][0]
     assert axis["axisTick"]["customValues"] and len(axis["axisTick"]["customValues"]) == len(labelled)
     assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
+
+
+def test_a_chart_starting_at_the_end_of_a_month_labels_the_next_month_first(page, live_server, two_years, db):
+    tracker = two_years.tracker
+    db.execute(delete(Week).where(Week.tracker_id == tracker.id, Week.week_ending < date(2026, 9, 25)))
+    tracker.first_week_ending = date(2026, 9, 25)  # the last week ending of September
+    db.execute(delete(CompletionEntry).where(CompletionEntry.tracker_id == tracker.id))
+    db.commit()
+    open_glance(page, live_server, two_years, week="2026-10-02")
+    assert [t for t in page.evaluate(WEEK_LABELS) if t][:2] == ["Oct\n2026", "Nov"]
 
 
 def test_glance_chart_labels_every_week_on_a_short_tracker(page, live_server, seeded):
