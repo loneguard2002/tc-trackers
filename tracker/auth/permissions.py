@@ -150,6 +150,7 @@ def permission_required(permission: str):
                 abort(403, description="You do not have permission to open this page.")
             return view(*args, **kwargs)
 
+        wrapped.required_permission = permission  # read by tests/test_guide_content.py
         return wrapped
 
     return decorator
