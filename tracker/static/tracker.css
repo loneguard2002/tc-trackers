@@ -2444,3 +2444,7 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .guide-stuck dt { margin-top: 12px; font-weight: 600; }
 .guide-stuck dd { margin: 2px 0 0; max-width: var(--field-text); }
 @media (max-width: 640px) { .guide-blurb { display: none; } }
+
+/* A short note where a user is stuck (the guide's hints): warning-toned, like .flash-warning. */
+.guide-hint { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--warning); border-radius: 6px; color: var(--warning); }
+.guide-hint a { color: inherit; font-weight: 600; text-decoration: underline; }

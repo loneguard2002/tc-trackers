@@ -11,6 +11,7 @@ from ..auth import current_user, require_tracker_role
 from ..auth.roles import ROLE_ORDER
 from ..db import get_session
 from ..engine.weeks import week_endings
+from ..guide.hints import has_active_group
 from ..trackers.targets import target_history
 from . import bp, limits
 from .build import build_report, compute_position, current_report_week
@@ -65,6 +66,7 @@ def _chosen_view() -> str:
 def view(tracker_id: int):
     tracker = g.tracker
     chosen = _chosen_view()
+    needs_groups = g.role == "owner" and tracker.status == "active" and not has_active_group(get_session(), tracker.id)
     # The charts come as separate images (``chart_image``), so the page does not wait for them to be drawn.
     report = build_report(get_session(), tracker, _report_week(tracker), today(), with_charts=False)
     weeks = week_endings(tracker.first_week_ending, tracker.last_week_ending)
@@ -77,6 +79,7 @@ def view(tracker_id: int):
             # Editors of an active tracker set a location's status from the report (the location pop-up).
             can_set_locations=ROLE_ORDER[g.role] >= ROLE_ORDER["editor"] and tracker.status == "active",
             weeks=weeks,
+            needs_groups=needs_groups,
             page_title=f"{tracker.name} report",
             current_page="trackers",
         )
@@ -85,6 +88,7 @@ def view(tracker_id: int):
         tracker=tracker,
         report=report,
         weeks=weeks,
+        needs_groups=needs_groups,
         page_title=f"{tracker.name} report",
         current_page="trackers",
     )
