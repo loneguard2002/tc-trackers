@@ -1,9 +1,9 @@
 {% extends "base.html" %}
+{% from "feedback/_status.html" import status_pill %}
 {% from "lists/_table.html" import search_box, status_filters, clear_filters, sort_header, no_match, table_pager %}
 {% block head_extra %}
   <script src="{{ url_for('static', filename='lists.js', v=app_version) }}" defer></script>
 {% endblock %}
-{% set status_tones = {'new': 'info', 'under_review': 'info', 'waiting': 'warning', 'planned': 'info', 'done': 'success'} %}
 {% block content %}
 <h1>Feedback</h1>
 <p class="page-lede">Ideas and problems sent with the Feedback link. Open one to read it, reply or change its status. Times are UTC.</p>
@@ -50,7 +50,7 @@
           <td class="feedback-summary-cell" data-label="">{{ r.summary }}</td>
           <td data-label="From:">{{ item.sender or '–' }}</td>
           <td class="hide-narrow" data-label="Page:">{{ r.page_title or '–' }}</td>
-          <td data-label="Status:"><span class="badge badge-{{ status_tones.get(r.status, 'muted') }}">{{ status_name }}</span></td>
+          <td data-label="Status:">{{ status_pill(r.status, status_names) }}</td>
           <td class="num" data-label="Replies:">{{ item.replies }}</td>
         </tr>
         {% endfor %}

@@ -254,7 +254,11 @@ def test_the_panel_shows_the_head_the_conversation_and_the_status(client, review
     assert re.findall(r">([^<]+)</option>", statuses) == list(service.STATUS_LABELS)
     assert '<option value="planned" selected>' in statuses
     # oldest first: the sender's message, the question, the status change
-    assert page.index("It would help at night.") < page.index("Which charts?") < page.index("Status: Planned")
+    assert (
+        page.index("It would help at night.")
+        < page.index("Which charts?")
+        < page.index('<strong>Status:</strong> <span class="status-pill status-planned">Planned</span>')
+    )
     assert "Question" in page
     files = {f.filename: f.id for f in db.scalars(select(FeedbackFile))}
     assert re.search(rf'<img[^>]*src="/feedback/files/{files["shot.png"]}"[^>]*alt="shot.png"', page)
@@ -283,7 +287,9 @@ def test_a_withdrawn_request_says_who_withdrew_it(client, reviewer, make, db):
     made = make()
     service.withdraw(db, made)
     db.commit()
-    assert "Status: Withdrawn" in text_of(client.get(f"{URL}/{made.id}/panel"))
+    assert '<strong>Status:</strong> <span class="status-pill status-withdrawn">Withdrawn</span>' in text_of(
+        client.get(f"{URL}/{made.id}/panel")
+    )
 
 
 # ---- status --------------------------------------------------------------------------------------------------------
@@ -313,7 +319,7 @@ def test_a_status_change_from_the_panel_answers_with_the_panel(client, reviewer,
     response = post(client, f"{URL}/{made.id}/status", {"status": "done"}, headers={"X-Requested-With": "fetch"})
     page = text_of(response)
     assert response.status_code == 200 and "data-panel-feedback" in page and "<html" not in page
-    assert "Status: Done" in page
+    assert '<strong>Status:</strong> <span class="status-pill status-done">Done</span>' in page
     assert response.headers["X-Panel-Changed"] == "1"
 
 
@@ -550,3 +556,21 @@ def test_activity_shows_a_feedback_entry_without_its_content(client, reviewer, m
     page = text_of(other.get("/admin/activity"))
     assert "FB-0001" not in page  # feedback entries are for those who manage feedback
     assert "Secret" not in page
+
+
+def test_each_status_has_its_own_colour_everywhere(client, db, reviewer, make, sam):
+    # The owner's ask (30 Nov 2026): the statuses in different colours, the same on every page.
+    for status in service.STATUSES:
+        make(summary=f"About {status}", status=status)
+    listed = client.get(URL + "?filter=all&size=100").get_data(as_text=True)
+    pills = dict(re.findall(r'<span class="status-pill status-([a-z_]+)">([^<]+)</span>', listed))
+    assert set(pills) == set(service.STATUSES)  # one class per status: seven colours
+    assert pills["waiting"] == "Waiting for an answer" and pills["will_not_do"] == "Will not do"
+    request = make(summary="One request")
+    service.set_status(db, request, reviewer, "planned")  # as a reviewer does: a line in the conversation
+    db.commit()
+    panel = client.get(f"{URL}/{request.id}").get_data(as_text=True)
+    assert '<span class="status-pill status-planned">Planned</span>' in panel  # the conversation's status line
+    sign_in(client, sam)
+    mine = client.get("/feedback/mine?size=100").get_data(as_text=True)
+    assert '<span class="status-pill status-planned">Planned</span>' in mine

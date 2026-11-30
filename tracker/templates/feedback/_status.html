@@ -1,0 +1,6 @@
+{#- A feedback status as a coloured pill (the owner, 30 Nov 2026): each of the seven statuses has its own colour,
+    the same on every page; the label always shows, so the colour is never the only sign. ``names`` is
+    status_names. -#}
+{% macro status_pill(status, names) -%}
+<span class="status-pill status-{{ status }}">{{ names.get(status, status) }}</span>
+{%- endmacro %}
