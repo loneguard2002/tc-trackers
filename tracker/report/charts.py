@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from io import BytesIO
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.dates import DateFormatter
+from matplotlib.dates import DateFormatter, num2date
 from matplotlib.figure import Figure
 from matplotlib.ticker import MultipleLocator
 
@@ -103,9 +103,20 @@ def _new_figure(title: str, ylabel: str = ""):
     return fig, ax
 
 
+def date_format(first: date, last: date) -> str:
+    """The date labels of the classic and email pictures: day and month, or month and year past a year, where a
+    day and month would repeat."""
+    return "%d %b" if (last - first).days <= 371 else "%b %Y"
+
+
+def _date_axis(ax) -> None:
+    low, high = (day.date() for day in num2date(ax.get_xlim()))
+    ax.xaxis.set_major_formatter(DateFormatter(date_format(low, high)))
+
+
 def _finish(fig: Figure, ax, has_data: bool, fmt: str) -> bytes:
     if has_data:
-        ax.xaxis.set_major_formatter(DateFormatter("%d %b"))
+        _date_axis(ax)
         ax.legend(fontsize=8, frameon=False, loc="best")
     else:
         ax.set_xticks([])
@@ -189,7 +200,8 @@ QUARTER_MONTHS = (1, 4, 7, 10)
 def glance_tick_labels(low: date, high: date) -> list[str]:
     """One label per week ending from ``low`` to ``high`` (``""`` for a week left unlabelled), by the chart's length:
     every week, then every second week (each with the month under the first of a new month), then only the first
-    week of each month as the month name (the year under it on January and on the first label), then quarters."""
+    week of each month as the month name (the year under it on January and on the first label), then only January,
+    April, July and October (the year under the first shown and under January)."""
     weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
     count = len(weeks)
     labels: list[str] = []
@@ -203,18 +215,28 @@ def glance_tick_labels(low: date, high: date) -> list[str]:
             labels.append(f"{week.day}\n{week:%b}" if week.month != last_month else str(week.day))
             last_month = week.month
         return labels
-    previous = None
-    for index, week in enumerate(weeks):
+    quarters = count > GLANCE_MONTHLY_MAX
+    previous, first_shown = None, True
+    for week in weeks:
         new_month = previous is None or week.month != previous.month
         previous = week
-        shown = new_month and (index == 0 or count <= GLANCE_MONTHLY_MAX or week.month in QUARTER_MONTHS)
-        if not shown:
+        if not new_month or (quarters and week.month not in QUARTER_MONTHS):
             labels.append("")
-        elif index == 0 or week.month == 1:
-            labels.append(f"{week:%b}\n{week.year}")
-        else:
-            labels.append(f"{week:%b}")
+            continue
+        labels.append(f"{week:%b}\n{week.year}" if first_shown or week.month == 1 else f"{week:%b}")
+        first_shown = False
     return labels
+
+
+def glance_ticks(low: date, high: date) -> tuple[list[date], list[str]]:
+    """The glance chart's ticks and their labels: a tick on every week, or past ``GLANCE_MONTHLY_MAX`` weeks only on
+    the labelled ones, where a tick a week would run together into a solid bar."""
+    weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
+    labels = glance_tick_labels(low, high)
+    if len(weeks) <= GLANCE_MONTHLY_MAX:
+        return weeks, labels
+    kept = [(week, label) for week, label in zip(weeks, labels, strict=True) if label]
+    return [week for week, _ in kept], [label for _, label in kept]
 
 
 def remaining_glance_chart(
@@ -331,8 +353,7 @@ def remaining_glance_chart(
                 color=GLANCE_INK,
             )
             title.set_gid("glance-target-title")
-    weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
-    ax.set_xticks(weeks, glance_tick_labels(low, high), fontsize=7)
+    ax.set_xticks(*glance_ticks(low, high), fontsize=7)
     # The key under the chart, clear of the target lines, in the order of the interactive chart's key.
     handles = dict(zip(*reversed(ax.get_legend_handles_labels()), strict=True))
     order = [name for name in ("Actual", "Plan", "Forecast") if name in handles]
@@ -410,7 +431,7 @@ def email_chart(rows: list[WeekRow], unit_label: str, report_week: date, fmt: st
         bars.set_yticks([])
         bars.set_ylabel("")
         return _finish(fig, ax, False, fmt)
-    ax.xaxis.set_major_formatter(DateFormatter("%d %b"))
+    _date_axis(ax)
     lines, labels = ax.get_legend_handles_labels()
     bar_lines, bar_labels = bars.get_legend_handles_labels()
     ax.legend(lines + bar_lines, labels + bar_labels, fontsize=7, frameon=False, loc="upper right", ncols=2)

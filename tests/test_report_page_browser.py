@@ -398,6 +398,18 @@ def test_glance_chart_labels_months_on_a_two_year_tracker(page, live_server, two
     assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
 
 
+def test_a_very_long_glance_chart_shows_quarters_and_ticks_only_them(page, live_server, two_years, db):
+    group = db.scalars(select(Group).where(Group.tracker_id == two_years.tracker.id)).one()
+    group.baseline = 3000  # at about 10 a week the forecast runs years past the tracker's end
+    db.commit()
+    open_glance(page, live_server, two_years)
+    labelled = [t for t in page.evaluate(WEEK_LABELS) if t]
+    assert labelled[:3] == ["Oct\n2026", "Jan\n2027", "Apr"]
+    axis = glance_option(page)["xAxis"][0]
+    assert axis["axisTick"]["customValues"] and len(axis["axisTick"]["customValues"]) == len(labelled)
+    assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
+
+
 def test_glance_chart_labels_every_week_on_a_short_tracker(page, live_server, seeded):
     open_glance(page, live_server, seeded)
     labels = page.evaluate(WEEK_LABELS)

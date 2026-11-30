@@ -874,8 +874,25 @@ def test_glance_tick_labels_by_length():
     two = glance_tick_labels(low, low + timedelta(weeks=103))  # 104 weeks: months, the year on January
     labelled = [t for t in two if t]
     assert labelled[:5] == ["Sep\n2026", "Oct", "Nov", "Dec", "Jan\n2027"] and len(labelled) == 24
-    long = glance_tick_labels(low, low + timedelta(weeks=159))  # 160 weeks: the first label, then quarters
-    assert [t for t in long if t][:4] == ["Sep\n2026", "Oct", "Jan\n2027", "Apr"]  # October is a quarter month
+    long = glance_tick_labels(low, low + timedelta(weeks=159))  # 160 weeks: quarters, the year on the first shown
+    assert [t for t in long if t][:3] == ["Oct\n2026", "Jan\n2027", "Apr"]
+
+
+def test_classic_and_email_pictures_name_the_year_past_a_year():
+    from tracker.report.charts import date_format
+
+    assert date_format(date(2026, 9, 4), date(2027, 8, 27)) == "%d %b"  # 52 weeks
+    assert date_format(date(2026, 9, 4), date(2028, 8, 25)) == "%b %Y"  # 104 weeks
+
+
+def test_a_very_long_glance_picture_ticks_only_its_labels():
+    from tracker.report.charts import glance_ticks
+
+    low = date(2026, 9, 4)
+    ticks, labels = glance_ticks(low, low + timedelta(weeks=159))
+    assert len(ticks) == len(labels) == 12 and all(labels) and ticks[0] == date(2026, 10, 2)
+    ticks, labels = glance_ticks(low, low + timedelta(weeks=103))  # up to 130 weeks: a tick on every week
+    assert len(ticks) == 104 and len([t for t in labels if t]) == 24
 
 
 def test_glance_picture_draws_no_forecast_backwards_or_when_nothing_is_left():

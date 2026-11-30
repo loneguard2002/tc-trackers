@@ -183,11 +183,32 @@
         // The month shows when it differs from the last labelled week's.
         return index === 0 || dateParts(dayIso(value - 7 * step)).month !== d.month ? day + "\n" + d.month : day;
       }
-      var newMonth = index === 0 || dateParts(dayIso(value - 7)).month !== d.month;
-      var shown = newMonth && (index === 0 || count <= GLANCE_MONTHLY_MAX || QUARTER_MONTHS.indexOf(d.month) >= 0);
-      if (!shown) return "";
-      return index === 0 || d.month === "Jan" ? d.month + "\n" + d.year : d.month;
+      if (!monthStart(value, index)) return "";
+      if (count > GLANCE_MONTHLY_MAX && QUARTER_MONTHS.indexOf(d.month) < 0) return "";
+      return value === firstShown(low, high) || d.month === "Jan" ? d.month + "\n" + d.year : d.month;
     };
+  }
+
+  function monthStart(value, index) {
+    return index === 0 || dateParts(dayIso(value - 7)).month !== dateParts(dayIso(value)).month;
+  }
+
+  // The first labelled week of a chart in months or quarters, which carries the year.
+  function firstShown(low, high) {
+    var quarters = Math.round((high - low) / 7) + 1 > GLANCE_MONTHLY_MAX;
+    for (var v = low, i = 0; v <= high; v += 7, i += 1) {
+      if (monthStart(v, i) && (!quarters || QUARTER_MONTHS.indexOf(dateParts(dayIso(v)).month) >= 0)) return v;
+    }
+    return low;
+  }
+
+  // Past GLANCE_MONTHLY_MAX weeks a tick a week runs together into a solid bar: the ticks sit only on the labels.
+  function weekTicks(low, high) {
+    var count = Math.round((high - low) / 7) + 1;
+    if (count <= GLANCE_MONTHLY_MAX) return { show: true };
+    var label = weekTick(low, high), values = [];
+    for (var v = low; v <= high; v += 7) if (label(v)) values.push(v);
+    return { show: true, customValues: values };
   }
 
   function glanceTooltip(days, s, actualAt, lastActualDay) {
@@ -404,7 +425,8 @@
       option: {
         title: titles,
         // The key is in the page, under the chart (dashboard.html); the head of the plot leaves room for the target labels.
-        grid: { left: 30, right: 28, top: targets.length ? 52 : 20, bottom: 30, containLabel: true },
+        // Month labels ("Jan" over "2028") are wider than day numbers: more room so the last is not clipped.
+        grid: { left: 30, right: (high - low) / 7 + 1 > GLANCE_EVERY_SECOND_MAX ? 44 : 28, top: targets.length ? 52 : 20, bottom: 30, containLabel: true },
         tooltip: {
           trigger: "axis", className: "chart-tooltip", axisPointer: { type: "line", snap: true },
           formatter: glanceTooltip(days, s, actualAt, last ? last[0] : reportDay)
@@ -413,7 +435,7 @@
           type: "value", min: low, max: high, interval: 7,
           name: "Week ending", nameLocation: "middle", nameGap: 44, nameTextStyle: { color: muted, fontSize: 12, fontWeight: 600 },
           axisLabel: { formatter: weekTick(low, high), color: ink, hideOverlap: true, lineHeight: 15, fontSize: 12, showMinLabel: true, showMaxLabel: true },
-          axisTick: { show: true }, splitLine: { show: false }
+          axisTick: weekTicks(low, high), splitLine: { show: false }
         },
         yAxis: {
           type: "value", min: 0, max: yMax, interval: step,
