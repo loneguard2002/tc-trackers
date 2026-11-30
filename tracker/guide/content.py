@@ -70,6 +70,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                     "can see it), Weeks (the weeks it covers), Forecast (optional), then Review. Nothing is saved "
                     "until you press Create tracker. If you do not see New tracker, ask an administrator."
                 ),
+                shot="owner-new-tracker",
             ),
             Step(
                 title="Add the {groups}",
@@ -77,6 +78,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                 endpoints=("trackers.new_group",),
                 text="Add each {group} the work is counted by, with its baseline and starting figure.",
                 must="Add at least one {group}. Until you do, nobody can record entries.",
+                shot="owner-groups",
             ),
             Step(
                 title="Set the weekly targets",
@@ -86,6 +88,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                     "How many you plan to complete each week. The report compares what was completed with these "
                     "targets."
                 ),
+                shot="owner-targets",
             ),
             Step(
                 title="Give people a role",
@@ -96,12 +99,14 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                     "Editors fill the tracker in; Viewers read the report. If you do not see the Access tab, ask "
                     "whoever manages teams."
                 ),
+                shot="owner-access",
             ),
             Step(
                 title="Set up the report email",
                 where="Email tab",
                 endpoints=("mail.settings",),
                 text="Choose who receives the weekly report, preview it and send a test.",
+                shot="owner-email",
             ),
         ),
     ),
@@ -123,6 +128,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                     "filled in, so the next entry is quick. The note is optional and does not appear on the report."
                 ),
                 must="No form on the Entries tab? The tracker has no {groups} yet. Ask the tracker Owner to add them.",
+                shot="editor-entry",
             ),
             Step(
                 title="Update each {group}",
@@ -132,18 +138,21 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                     "Set each {group}'s status, planned date, ready figure and comment. "
                     "You can also do this from the {groups} list on the report."
                 ),
+                shot="editor-group-status",
             ),
             Step(
                 title="Write the weekly update",
                 where="Weekly update tab",
                 endpoints=("entries.inputs",),
                 text="A short commentary for the report. You can set a calendar reminder here so you do not forget.",
+                shot="editor-update",
             ),
             Step(
                 title="Keep the risks current",
                 where="Risks tab",
                 endpoints=("entries.risks",),
                 text="Add anything that could stop the work finishing on time. Closed risks drop off the report.",
+                shot="editor-risks",
             ),
         ),
     ),
@@ -172,12 +181,14 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                 where="Report › New or Classic",
                 endpoints=("report.view",),
                 text="New is the Status at a glance layout; Classic is the original report.",
+                shot="viewer-glance",
             ),
             Step(
                 title="Download or receive the report",
                 where="Report › PDF or PNG",
                 endpoints=("report.export_pdf", "report.export_png"),
                 text="Download the report to share it, or wait for the weekly email if the Owner has added you.",
+                shot="viewer-downloads",
             ),
         ),
     ),

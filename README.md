@@ -26,6 +26,15 @@ A generic Flask and Postgres application for tracking progress against defined t
 
 The CI workflow is kept in `ci/github-ci.yml`; after cloning, move it to `.github/workflows/ci.yml`.
 
+## Guide screenshots
+
+The Help page shows screenshots of the app, in `tracker/static/guide/`. They are taken in a browser from made-up sample data (`tests/guide_sample.py`: the "Office cabling refresh" tracker and four Sample people at example.com), with the clock frozen on 14 October 2026 so the dates never change. Nothing real ever appears in them.
+
+- `pytest -m guide` is the check: it takes each picture again and fails with "Guide screenshots are out of date" when a pictured screen's layout has changed (a block moved, grew or went). A few pixels of font smoothing do not count.
+- `GUIDE_SCREENSHOTS=update pytest -m guide` takes the pictures again and saves them over the old ones.
+
+Any change that touches templates, styles or the pictured screens runs the check; when it fails, refresh the pictures, look at them, and commit the new PNGs with the change. The check needs Postgres and Playwright's Chromium, as the other browser tests do.
+
 ## Front-end libraries
 
 The live report page draws its charts with Apache ECharts 6.1.0 (Apache-2.0). It is stored in `tracker/static/vendor/` with its licence files, because the Content Security Policy allows scripts from the application only. To update it, run `npm pack echarts@<version>`, copy the `dist` file and the licence into `tracker/static/vendor/`, and change the version in the file name and in `report/page.html`. The PDF, PNG and email keep the matplotlib charts.

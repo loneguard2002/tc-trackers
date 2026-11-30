@@ -8,6 +8,7 @@
     {% if step.must %}<p class="guide-must"><strong>Note:</strong> {{ guide_fill(step.must, label) }}</p>{% endif %}
     {% if step.permission %}<p class="guide-needs">Needs the {{ permission_names[step.permission] }} permission.</p>{% endif %}
     {% if step.owner_only %}<p class="guide-needs">Only on trackers you are Owner of.</p>{% endif %}
+    {% if step.shot %}<img class="guide-shot" src="{{ url_for('static', filename='guide/' ~ step.shot ~ '.png') }}" alt="Screenshot: {{ guide_fill(step.title, label) }}" loading="lazy">{% endif %}
   </li>
   {% endfor %}
 </ol>

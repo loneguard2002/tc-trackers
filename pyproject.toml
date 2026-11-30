@@ -18,4 +18,5 @@ pythonpath = ["."]
 markers = [
     "db: tests that need a reachable Postgres database (skipped when unavailable)",
     "browser: tests that need a Playwright browser",
+    "guide: guide screenshots (run with GUIDE_SCREENSHOTS=update to refresh)",
 ]

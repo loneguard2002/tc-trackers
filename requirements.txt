@@ -13,6 +13,7 @@ gunicorn
 python-dotenv
 pytest
 pytest-xdist
+time-machine
 ruff
 sqlfluff
 PyYAML
