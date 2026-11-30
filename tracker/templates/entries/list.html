@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "macros.html" import bar, csrf_field, icon, tool_link %}
+{% from "guide/_hint.html" import guide_hint %}
 {% from "lists/_table.html" import server_no_match, server_pager, server_sort_header %}
 {% block head_extra %}
   <script src="{{ url_for('static', filename='entries.js', v=app_version) }}" defer></script>
@@ -13,6 +14,13 @@
 {% set chosen = groups.get(selected_group) if selected_group is not none else none %}
 {% set week_arg = selected_week.isoformat() if selected_week else none %}
 <div class="settings entries-page">
+  {% if active and not active_groups and not errors %}
+    {% if g.role == 'owner' %}
+      {{ guide_hint(hints.hint_text(hints.NO_GROUPS_OWNER, tracker.group_label), url_for('trackers.groups', tracker_id=tracker.id), hints.hint_text(hints.ADD_GROUPS_LINK, tracker.group_label)) }}
+    {% else %}
+      {{ guide_hint(hints.hint_text(hints.NO_GROUPS_EDITOR, tracker.group_label)) }}
+    {% endif %}
+  {% endif %}
   {% if active and (active_groups or errors) %}{# also when the only location was retired after the form was sent #}
   <form class="settings-section quick-add" method="post" action="{{ url_for('entries.new_entry', tracker_id=tracker.id) }}" data-quick-add
     data-weekday="{{ tracker.week_ending_weekday }}" data-first="{{ tracker.first_week_ending.isoformat() }}" data-last="{{ tracker.last_week_ending.isoformat() }}">
