@@ -863,6 +863,21 @@ def test_glance_picture_wording_and_helpers():
     assert values == [15, 5, 0]  # stops at the first week with none left; never below zero
 
 
+def test_glance_tick_labels_by_length():
+    from tracker.report.charts import glance_tick_labels
+
+    low = date(2026, 9, 4)  # a Friday
+    short = glance_tick_labels(low, low + timedelta(weeks=19))  # 20 weeks: every week
+    assert short[:5] == ["4\nSep", "11", "18", "25", "2\nOct"] and len(short) == 20
+    year = glance_tick_labels(low, low + timedelta(weeks=51))  # 52 weeks: every second week
+    assert year[:6] == ["4\nSep", "", "18", "", "2\nOct", ""] and all(year[i] == "" for i in range(1, 52, 2))
+    two = glance_tick_labels(low, low + timedelta(weeks=103))  # 104 weeks: months, the year on January
+    labelled = [t for t in two if t]
+    assert labelled[:5] == ["Sep\n2026", "Oct", "Nov", "Dec", "Jan\n2027"] and len(labelled) == 24
+    long = glance_tick_labels(low, low + timedelta(weeks=159))  # 160 weeks: the first label, then quarters
+    assert [t for t in long if t][:4] == ["Sep\n2026", "Oct", "Jan\n2027", "Apr"]  # October is a quarter month
+
+
 def test_glance_picture_draws_no_forecast_backwards_or_when_nothing_is_left():
     assert 'id="glance-forecast"' in _glance(forecast_end=date(2026, 10, 2))
     assert 'id="glance-forecast"' not in _glance(forecast_end=WEEKS[0])

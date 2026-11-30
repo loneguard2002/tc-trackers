@@ -179,8 +179,42 @@ def glance_plan_points(rows: list[WeekRow]) -> tuple[list[date], list[float]]:
     return xs, ys
 
 
-def _day_label(day: date, first_of_month: bool) -> str:
-    return f"{day.day}\n{day:%b}" if first_of_month else str(day.day)
+# How many weeks the glance chart labels each way. report-charts.js (weekTick) mirrors these values and the rule.
+GLANCE_EVERY_WEEK_MAX = 30
+GLANCE_EVERY_SECOND_MAX = 60
+GLANCE_MONTHLY_MAX = 130
+QUARTER_MONTHS = (1, 4, 7, 10)
+
+
+def glance_tick_labels(low: date, high: date) -> list[str]:
+    """One label per week ending from ``low`` to ``high`` (``""`` for a week left unlabelled), by the chart's length:
+    every week, then every second week (each with the month under the first of a new month), then only the first
+    week of each month as the month name (the year under it on January and on the first label), then quarters."""
+    weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
+    count = len(weeks)
+    labels: list[str] = []
+    if count <= GLANCE_EVERY_SECOND_MAX:
+        step = 1 if count <= GLANCE_EVERY_WEEK_MAX else 2
+        last_month = None
+        for index, week in enumerate(weeks):
+            if index % step:
+                labels.append("")
+                continue
+            labels.append(f"{week.day}\n{week:%b}" if week.month != last_month else str(week.day))
+            last_month = week.month
+        return labels
+    previous = None
+    for index, week in enumerate(weeks):
+        new_month = previous is None or week.month != previous.month
+        previous = week
+        shown = new_month and (index == 0 or count <= GLANCE_MONTHLY_MAX or week.month in QUARTER_MONTHS)
+        if not shown:
+            labels.append("")
+        elif index == 0 or week.month == 1:
+            labels.append(f"{week:%b}\n{week.year}")
+        else:
+            labels.append(f"{week:%b}")
+    return labels
 
 
 def remaining_glance_chart(
@@ -298,12 +332,7 @@ def remaining_glance_chart(
             )
             title.set_gid("glance-target-title")
     weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
-    ticks, labels, last_month = [], [], None
-    for week in weeks:
-        ticks.append(week)
-        labels.append(_day_label(week, week.month != last_month))
-        last_month = week.month
-    ax.set_xticks(ticks, labels, fontsize=7)
+    ax.set_xticks(weeks, glance_tick_labels(low, high), fontsize=7)
     # The key under the chart, clear of the target lines, in the order of the interactive chart's key.
     handles = dict(zip(*reversed(ax.get_legend_handles_labels()), strict=True))
     order = [name for name in ("Actual", "Plan", "Forecast") if name in handles]
