@@ -107,4 +107,5 @@ def admin_required(view):
             abort(403, description="Administrator access is required.")
         return view(*args, **kwargs)
 
+    wrapped.admin_only = True  # read by tests/test_guide_content.py
     return wrapped
