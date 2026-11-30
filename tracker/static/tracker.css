@@ -2430,3 +2430,17 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .glance-target-text { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .glance-target { grid-template-columns: auto 1fr; } .glance-target-text { grid-column: 2; } }
 .report-glance .chart-swatch-actual { background: var(--g-actual); } .report-glance .chart-swatch-plan { background: var(--g-plan); } .report-glance .chart-swatch-forecast { background: var(--g-forecast); }
+
+/* Help page */
+.guide-blurb { font-weight: 400; }
+.guide-steps { margin: 12px 0 24px; padding-left: 1.5rem; }
+.guide-step { margin: 0 0 16px; }
+.guide-step h3 { margin: 0 0 4px; font-size: 1rem; }
+.guide-step p { margin: 4px 0; max-width: var(--field-text); }
+.guide-must { color: var(--warning); }
+.guide-needs { color: var(--muted); font-size: .9rem; }
+.guide-reads { margin: 12px 0; }
+.guide-reads th[scope="row"] { font-weight: 600; width: 40%; }
+.guide-stuck dt { margin-top: 12px; font-weight: 600; }
+.guide-stuck dd { margin: 2px 0 0; max-width: var(--field-text); }
+@media (max-width: 640px) { .guide-blurb { display: none; } }

@@ -31,6 +31,7 @@ from .feedback import bp as feedback_bp
 from .feedback import service as feedback_service
 from .feedback import settings as feedback_settings
 from .formatting import register_filters
+from .guide import bp as guide_bp
 from .importer import bp as importer_bp
 from .lists import bp as lists_bp
 from .lists.region_colours import region_colour
@@ -150,6 +151,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.register_blueprint(mail_bp)
     app.register_blueprint(importer_bp)
     app.register_blueprint(feedback_bp)
+    app.register_blueprint(guide_bp)
     if app.config["SSO_ENABLED"]:
         from .auth.sso import bp as sso_bp
 
