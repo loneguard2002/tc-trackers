@@ -1,0 +1,3 @@
+{% macro guide_hint(text, link_url=none, link_text=none) -%}
+<p class="flash flash-warning guide-hint" role="note">{{ text }}{% if link_url and link_text %} <a href="{{ link_url }}">{{ link_text }}</a>{% endif %}</p>
+{%- endmacro %}

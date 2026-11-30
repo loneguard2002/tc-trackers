@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "macros.html" import bar, csrf_field, icon %}
+{% from "guide/_hint.html" import guide_hint %}
 {% block head_extra %}
   <script src="{{ url_for('static', filename='targets.js', v=app_version) }}" defer></script>
 {% endblock %}
@@ -8,6 +9,7 @@
 {% include "trackers/_nav.html" %}
 {% set unit = tracker.unit_label or 'units' %}
 {% set target = tracker.target_completion %}
+{% if tracker.status == 'active' and not last_planned %}{{ guide_hint(hints.hint_text(hints.NO_TARGETS, tracker.group_label, tracker.unit_label)) }}{% endif %}
 <form class="targets-page" method="post" action="{{ url_for('entries.targets', tracker_id=tracker.id) }}" data-targets-form
   data-scope="{{ scope }}" data-before="{{ tracker.completed_before_first }}" data-done="{{ done_to_date }}" data-unit="{{ unit }}"
   data-target="{{ target.isoformat() if target else '' }}" data-current="{{ current_week.isoformat() if current_week else '' }}">

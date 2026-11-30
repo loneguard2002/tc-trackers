@@ -2351,6 +2351,23 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 [data-theme="dark"] .status-waiting { color: #f2a93b; } [data-theme="dark"] .status-planned { color: #f28cc8; }
 [data-theme="dark"] .status-done { color: #3ccf98; } [data-theme="dark"] .status-will_not_do { color: #f27387; }
 [data-theme="dark"] .status-withdrawn { color: #b0b6c1; }
+/* Help page and guide hints */
+.guide-blurb { font-weight: 400; }
+.guide-steps { margin: 12px 0 24px; padding-left: 1.5rem; }
+.guide-step { margin: 0 0 16px; }
+.guide-step :is(h3, h4) { margin: 0 0 4px; font-size: 1rem; }
+.guide-step p { margin: 4px 0; max-width: var(--field-text); }
+.guide-must { color: var(--warning); }
+.guide-needs { color: var(--muted); font-size: .9rem; }
+.guide-reads { margin: 12px 0; }
+.guide-reads tbody th { width: 40%; color: var(--text); font-size: .875rem; font-weight: 600; letter-spacing: normal; text-transform: none; white-space: normal; }
+.guide-stuck dt { margin-top: 12px; font-weight: 600; }
+.guide-stuck dd { margin: 2px 0 0; max-width: var(--field-text); }
+@media (max-width: 640px) { .guide-blurb { display: none; } }
+
+.guide-hint { margin: 0.75rem 0; }
+.guide-hint a { color: inherit; font-weight: 600; text-decoration: underline; }
+
 /* Status at a glance, below the answer card: tiles, status strip, risks, locations. Scoped so the classic view is untouched. */
 .report-glance { --g-actual: #1260d0; --g-plan: #008f82; --g-forecast: #c27a00; display: grid; gap: 16px; max-width: 1280px; }
 [data-theme="dark"] .report-glance { --g-actual: #5b8ff0; --g-plan: #22a596; --g-forecast: #b8801c; }
@@ -2438,3 +2455,4 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .glance-target-text { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .glance-target { grid-template-columns: auto 1fr; } .glance-target-text { grid-column: 2; } }
 .report-glance .chart-swatch-actual { background: var(--g-actual); } .report-glance .chart-swatch-plan { background: var(--g-plan); } .report-glance .chart-swatch-forecast { background: var(--g-forecast); }
+

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% macro step_list(steps, label, level=3) %}
+<ol class="guide-steps">
+  {% for step in steps %}
+  <li class="guide-step">
+    <h{{ level }}>{{ guide_fill(step.title, label) }} <span class="tag">{{ guide_fill(step.where, label) }}</span></h{{ level }}>
+    <p>{{ guide_fill(step.text, label) }}</p>
+    {% if step.must %}<p class="guide-must"><strong>Note:</strong> {{ guide_fill(step.must, label) }}</p>{% endif %}
+    {% if step.permission %}<p class="guide-needs">Needs the {{ permission_names[step.permission] }} permission.</p>{% endif %}
+    {% if step.owner_only %}<p class="guide-needs">Only on trackers you are Owner of.</p>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+{% block content %}
+<h1>How to use the tracker</h1>
+<p class="page-lede">Pick the part you play.{% if tracker %} The steps use your tracker's own words for <strong>{{ tracker.name }}</strong>.{% endif %}</p>
+<nav class="tabs guide-roles" aria-label="Roles">
+  {% for section in sections %}
+  <a class="tab{{ ' active' if section.key == open_key }}" href="{{ url_for('guide.index', section=section.key, tracker=tracker.id if tracker) }}"{% if section.key == open_key %} aria-current="page"{% endif %}>{{ section.key|title }}<span class="guide-blurb"> · {{ blurbs[section.key] }}</span></a>
+  {% endfor %}
+</nav>
+{% for section in sections if section.key == open_key %}
+<section class="guide-section" aria-labelledby="guide-{{ section.key }}">
+  <h2 id="guide-{{ section.key }}">{{ section.title }}</h2>
+  <p>{{ guide_fill(section.intro, label) }}</p>
+  {% if section.reads %}
+  <div class="section-table guide-reads">
+  <table class="table">
+    <thead><tr><th scope="col">What the report shows</th><th scope="col">What it tells you</th></tr></thead>
+    <tbody>
+      {% for shows, tells in section.reads %}
+      <tr><th scope="row">{{ guide_fill(shows, label) }}</th><td>{{ guide_fill(tells, label) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {{ step_list(section.steps, label) }}
+</section>
+{% endfor %}
+{% if admin_sections %}
+<h2>For administrators</h2>
+{% for section, steps in admin_sections %}
+<section class="guide-section" aria-labelledby="guide-{{ section.key }}">
+  <h3 id="guide-{{ section.key }}">{{ section.title }}</h3>
+  {% if section.intro %}<p>{{ section.intro }}</p>{% endif %}
+  {{ step_list(steps, label, 4) }}
+</section>
+{% endfor %}
+{% endif %}
+<section class="guide-section" aria-labelledby="guide-stuck">
+  <h2 id="guide-stuck">Stuck?</h2>
+  <dl class="guide-stuck">
+    {% for question, answer in stuck %}
+    <dt>{{ guide_fill(question, label) }}</dt>
+    <dd>{{ guide_fill(answer, label) }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endblock %}
