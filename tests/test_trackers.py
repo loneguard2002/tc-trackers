@@ -106,7 +106,17 @@ def test_settings_refuse_range_excluding_entries(client, logged_in_admin, db, tr
     assert b"outside the new week range" in response.data
 
 
-def test_settings_page_lines_follow_the_tracker(client, logged_in_admin, db, tracker_factory):
+def test_settings_page_lines_follow_the_tracker(client, logged_in_admin, db, tracker_factory, monkeypatch):
+    from tracker.trackers import views
+
+    class Monday14September(date):
+        """The day after the two recorded weeks, so the forecast windows do not move with the real date."""
+
+        @classmethod
+        def today(cls):
+            return date(2026, 9, 14)
+
+    monkeypatch.setattr(views, "date", Monday14September)
     tracker = tracker_factory()
     group = make_group(db, tracker, baseline=100)
     add_entry(db, tracker, group, date(2026, 9, 1), 10, date(2026, 9, 4))
