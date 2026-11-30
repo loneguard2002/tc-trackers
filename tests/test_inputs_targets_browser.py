@@ -347,3 +347,50 @@ def test_the_past_updates_table_searches_filters_and_opens_a_week(page, live_ser
     expect(page).to_have_url(inputs_url(live_server, editor, WEEKS[0]))
     assert page.evaluate("window.__csp") == []
     assert page.evaluate("window.__errors") == []
+
+
+# A two-year tracker that started about five months ago, so its first months are finished and folded.
+LONG_FIRST = week_ending_for(date.today() - timedelta(days=150), 4)
+
+
+@pytest.fixture
+def long_editor(page, live_server, tracker_factory, user_factory, grant, db):
+    tracker = tracker_factory(
+        name="Long plan", first_week_ending=LONG_FIRST, last_week_ending=LONG_FIRST + timedelta(weeks=103)
+    )
+    db.add(Group(tracker_id=tracker.id, name="Site A", baseline=2000))
+    db.commit()
+    user = user_factory()
+    grant(user, tracker, "editor")
+    browser_sign_in(page, live_server, user)
+    page.add_init_script(RECORDER)
+    return tracker
+
+
+def test_an_invalid_value_in_a_folded_month_opens_it_on_save(page, live_server, long_editor):
+    page.goto(f"{live_server}/trackers/{long_editor.id}/targets")
+    fold = page.locator("[data-finished-fold]")
+    expect(fold).not_to_have_attribute("open", "")
+    first = f"#target-{LONG_FIRST.isoformat()}"
+    page.evaluate(f"document.querySelector('{first}').value = '-1'")
+    page.get_by_role("button", name="Save targets").click()
+    expect(fold).to_have_attribute("open", "")
+    expect(page.locator(first)).to_be_focused()
+    assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
+
+
+def test_the_notes_panel_edit_opens_a_folded_month(page, live_server, long_editor, db):
+    db.add(Week(tracker_id=long_editor.id, week_ending=LONG_FIRST, target=None, note="Kick-off week"))
+    db.commit()
+    page.goto(f"{live_server}/trackers/{long_editor.id}/targets")
+    page.get_by_role("button", name=re.compile("^Notes")).click()
+    page.locator("#notes-panel").get_by_role("button", name=re.compile("^Edit the note")).click()
+    expect(page.locator("[data-finished-fold]")).to_have_attribute("open", "")
+    expect(page.locator(f"#note-{LONG_FIRST.isoformat()}")).to_be_focused()
+
+
+def test_year_totals_follow_the_inputs(page, live_server, long_editor):
+    page.goto(f"{live_server}/trackers/{long_editor.id}/targets")
+    week = LONG_FIRST + timedelta(weeks=60)
+    page.fill(f"#target-{week.isoformat()}", "5")
+    expect(page.locator(f'[data-year-total="{week.year}"]')).to_have_text(f"5 planned in {week.year}")

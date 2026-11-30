@@ -551,6 +551,34 @@ def targets(tracker_id: int):
     return _render_targets(tracker, weeks, rows, values, 200)
 
 
+# Trackers longer than this fold their finished months on the Targets page; shorter ones show every month as before.
+FOLD_AFTER_WEEKS = 52
+
+
+class TargetYear(NamedTuple):
+    """One year of the Targets page: its months (each a list of week endings), finished ones apart."""
+
+    year: int
+    finished: list[list[date]]
+    open: list[list[date]]
+
+
+def target_years(weeks: list[date], today: date) -> list[TargetYear]:
+    """The weeks by year and month. A month is finished when its last week ending is before ``today``."""
+    months: list[list[date]] = []
+    for week in weeks:
+        if months and (months[-1][0].year, months[-1][0].month) == (week.year, week.month):
+            months[-1].append(week)
+        else:
+            months.append([week])
+    years: list[TargetYear] = []
+    for month in months:
+        if not years or years[-1].year != month[0].year:
+            years.append(TargetYear(month[0].year, [], []))
+        (years[-1].finished if month[-1] < today else years[-1].open).append(month)
+    return years
+
+
 def _render_targets(tracker: Tracker, weeks: list[date], rows: dict, form, status: int):
     today = date.today()
     position = compute_position(get_session(), tracker, None, today)
@@ -562,6 +590,9 @@ def _render_targets(tracker: Tracker, weeks: list[date], rows: dict, form, statu
         render_template(
             "entries/targets.html",
             weeks=weeks,
+            years=target_years(weeks, today),
+            fold=len(weeks) > FOLD_AFTER_WEEKS,
+            fold_open=status != 200,
             form=form,
             actuals=actuals,
             current_week=in_progress_week(today, tracker.week_ending_weekday),

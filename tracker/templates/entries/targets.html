@@ -63,19 +63,14 @@
       <button class="button button-small" type="button" data-spread>Spread the unplanned {{ unit }}</button>
       <span class="muted" data-spread-hint></span>
     </div>
-    <div class="target-months">
-      {% set ns = namespace(month=None) %}
-      {% for w in weeks %}
-      {% set month = w.strftime('%B %Y') %}
-      {% if month != ns.month %}
-      {% if ns.month %}</tbody></table></div>{% endif %}
-      {% set ns.month = month %}
-      <div class="target-month" role="group" aria-labelledby="month-{{ w.strftime('%Y-%m') }}">
-        <div class="target-month-head"><h3 id="month-{{ w.strftime('%Y-%m') }}">{{ month }}</h3><span data-month-total="{{ w.strftime('%Y-%m') }}"></span></div>
+    {% macro month_card(month) %}
+      {% set key = month[0].strftime('%Y-%m') %}
+      <div class="target-month" role="group" aria-labelledby="month-{{ key }}">
+        <div class="target-month-head"><h4 id="month-{{ key }}">{{ month[0].strftime('%B %Y') }}</h4><span data-month-total="{{ key }}"></span></div>
         <table class="target-table">
           <thead><tr><th>Week</th><th>Target</th><th>Actual</th><th><span aria-hidden="true">+/−</span><span class="sr-only">Difference</span></th><th class="target-note-cell"><span class="sr-only">Note</span></th></tr></thead>
           <tbody>
-      {% endif %}
+      {% for w in month %}
           {% set past = w in actuals %}
           {% set iso = w.isoformat() %}
           {% set note = form.get('note-' ~ iso, '') %}
@@ -103,9 +98,24 @@
               </div>
             </td>
           </tr>
-      {% if loop.last %}</tbody></table></div>{% endif %}
       {% endfor %}
-    </div>
+          </tbody>
+        </table>
+      </div>
+    {% endmacro %}
+    {% for y in years %}
+    <section class="target-year" aria-labelledby="year-{{ y.year }}">
+      <h3 class="target-year-head" id="year-{{ y.year }}">{{ y.year }} <span data-year-total="{{ y.year }}"></span></h3>
+      {% if fold and y.finished %}
+      <details class="target-finished" data-finished-fold{% if fold_open %} open{% endif %}>
+        <summary>Show {{ y.finished|length }} finished month{{ '' if y.finished|length == 1 else 's' }}</summary>
+        <div class="target-months">{% for m in y.finished %}{{ month_card(m) }}{% endfor %}</div>
+      </details>
+      {% endif %}
+      {% set shown = y.open if fold else y.finished + y.open %}
+      {% if shown %}<div class="target-months">{% for m in shown %}{{ month_card(m) }}{% endfor %}</div>{% endif %}
+    </section>
+    {% endfor %}
   </section>
 
   <div class="settings-actions">

@@ -584,6 +584,69 @@ def test_inputs_record_prepared_by(client, db, tracker_factory, user_factory, gr
     assert row.status is None and row.headline == "Revised" and row.updated_at > first_stamp
 
 
+LONG_FIRST, LONG_LAST = date(2026, 9, 4), date(2028, 8, 25)  # 104 weeks
+
+
+def on_day(monkeypatch, day):
+    """Run the entries views as if today were ``day``."""
+    from tracker.entries import views
+
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return day
+
+    monkeypatch.setattr(views, "date", Today)
+
+
+def test_target_years_splits_finished_and_open_months():
+    from tracker.engine.weeks import week_endings
+    from tracker.entries.views import target_years
+
+    years = target_years(week_endings(LONG_FIRST, LONG_LAST), date(2026, 11, 30))
+    assert [y.year for y in years] == [2026, 2027, 2028]
+    assert [m[0] for m in years[0].finished] == [date(2026, 9, 4), date(2026, 10, 2), date(2026, 11, 6)]
+    assert [m[0] for m in years[0].open] == [date(2026, 12, 4)]
+    assert years[1].finished == [] and len(years[1].open) == 12 and years[2].open[-1][-1] == LONG_LAST
+
+
+def test_targets_page_groups_months_under_years(client, db, tracker_factory, user_factory, grant, monkeypatch):
+    on_day(monkeypatch, date(2026, 11, 30))
+    tracker, _, _ = setup_editor(
+        db, tracker_factory, user_factory, grant, client, first_week_ending=LONG_FIRST, last_week_ending=LONG_LAST
+    )
+    html = client.get(f"/trackers/{tracker.id}/targets").get_data(as_text=True)
+    assert html.index('id="year-2026"') < html.index('id="year-2027"') < html.index('id="year-2028"')
+    assert 'data-year-total="2027"' in html
+    assert '<h4 id="month-2027-01">January 2027</h4>' in html
+
+
+def test_finished_months_fold_and_open_after_a_refused_save(
+    client, db, tracker_factory, user_factory, grant, monkeypatch
+):
+    on_day(monkeypatch, date(2026, 11, 30))
+    tracker, _, _ = setup_editor(
+        db, tracker_factory, user_factory, grant, client, first_week_ending=LONG_FIRST, last_week_ending=LONG_LAST
+    )
+    html = client.get(f"/trackers/{tracker.id}/targets").get_data(as_text=True)
+    assert html.count("data-finished-fold") == 1
+    fold = html[html.index("data-finished-fold") : html.index("</details>")]
+    assert "Show 3 finished months" in fold and 'id="target-2026-11-27"' in fold
+    assert 'id="target-2026-12-04"' not in fold and '<details class="target-finished" data-finished-fold>' in html
+    refused = post(client, f"/trackers/{tracker.id}/targets", {"target-2026-09-04": "-1"})
+    assert refused.status_code == 400
+    assert '<details class="target-finished" data-finished-fold open>' in refused.get_data(as_text=True)
+
+
+def test_a_52_week_tracker_shows_year_headings_but_no_fold(
+    client, db, tracker_factory, user_factory, grant, monkeypatch
+):
+    on_day(monkeypatch, date(2026, 11, 30))
+    tracker, _, _ = setup_editor(db, tracker_factory, user_factory, grant, client)  # 4 Sep to 25 Dec 2026
+    html = client.get(f"/trackers/{tracker.id}/targets").get_data(as_text=True)
+    assert 'id="year-2026"' in html and "data-finished-fold" not in html
+
+
 def test_targets_page_summarises_the_plan(client, db, tracker_factory, user_factory, grant):
     tracker, _, group = setup_editor(db, tracker_factory, user_factory, grant, client)
     db.add_all(

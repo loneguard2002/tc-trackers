@@ -567,9 +567,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus-ring)
 .fill-tools input { width: 80px; padding: 6px 8px; }
 .fill-tools-sep { align-self: stretch; width: 1px; background: var(--border); }
 .target-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; padding: 16px 20px 20px; }
+.target-year { padding: 0 0 4px; }
+.target-year-head { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 16px 20px 0; font-size: 1rem; }
+.target-year-head span { color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.target-finished { margin: 12px 20px 0; border: 1px solid var(--border); border-radius: 8px; }
+.target-finished > summary { padding: 10px 12px; color: var(--primary); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.target-finished[open] > summary { border-bottom: 1px solid var(--border); }
+.target-finished > .target-months { padding: 12px; }
 .target-month { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
 .target-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
-.target-month-head h3 { margin: 0; font-size: .875rem; }
+.target-month-head h4 { margin: 0; font-size: .875rem; }
 .target-month-head span { color: var(--muted); font-size: .78rem; }
 .target-table { background: transparent; font-size: .875rem; }
 .target-table th { padding: 6px 10px 2px; border: 0; font-size: .7rem; text-align: right; }

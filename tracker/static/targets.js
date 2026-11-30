@@ -90,11 +90,20 @@
     return unplanned;
   }
 
+  // A long tracker folds its finished months; anything inside that needs attention opens the fold.
+  function openFold(el) {
+    var fold = el && el.closest("[data-finished-fold]");
+    if (fold) fold.open = true;
+  }
+
   function rowsAndMonths(weeks) {
     var totals = {};
+    var years = {};
     var changed = 0;
     weeks.forEach(function (w) {
       totals[w.month] = (totals[w.month] || 0) + (w.value || 0);
+      var year = w.month.slice(0, 4);
+      years[year] = (years[year] || 0) + (w.value || 0);
       var cell = w.input.closest("tr").querySelector("[data-diff]");
       if (w.actual !== null && w.value !== null) {
         var d = w.actual - w.value;
@@ -106,6 +115,7 @@
       }
       var isChanged = w.input.value.trim() !== w.input.defaultValue.trim();
       w.input.classList.toggle("is-changed", isChanged);
+      if (isChanged) openFold(w.input);
       var n = noteParts(w.input.closest("tr"));
       if (n) showNote(n);
       if (isChanged || (n && n.field.value.trim() !== n.field.defaultValue.trim())) changed += 1;
@@ -113,6 +123,10 @@
     Object.keys(totals).forEach(function (m) {
       var el = form.querySelector('[data-month-total="' + m + '"]');
       if (el) el.textContent = num(totals[m]) + " planned";
+    });
+    Object.keys(years).forEach(function (y) {
+      var el = form.querySelector('[data-year-total="' + y + '"]');
+      if (el) el.textContent = num(years[y]) + " planned in " + y;
     });
     if (note) {
       note.textContent = changed ? changed + " week" + (changed === 1 ? "" : "s") + " changed, not saved yet" : savedNote;
@@ -199,7 +213,7 @@
         text: n.field.value.trim(),
         changed: n.field.value.trim() !== n.field.defaultValue.trim(),
         long: n.button.dataset.long,
-        month: month ? month.querySelector("h3").textContent : "",
+        month: month ? month.querySelector(".target-month-head h4").textContent : "",
         target: noteRow.previousElementSibling.querySelector("input[data-week]").value.trim()
       };
     }).filter(function (item) { return item.text !== ""; });
@@ -250,6 +264,7 @@
       edit.type = "button";
       edit.setAttribute("aria-label", "Edit the note for the week ending " + item.long);
       edit.addEventListener("click", function () {
+        openFold(item.parts.noteRow);
         item.parts.noteRow.hidden = false;
         showNote(item.parts);
         editing = item.parts.field;
@@ -405,6 +420,8 @@
   }
 
   form.addEventListener("input", refresh);
+  // The browser cannot show a field inside a closed fold, so an invalid one would stop Save without a word.
+  form.addEventListener("invalid", function (e) { openFold(e.target); }, true);
   form.addEventListener("reset", function () { window.setTimeout(refresh, 0); });
   if (charts) charts.hidden = false;
   refresh();
