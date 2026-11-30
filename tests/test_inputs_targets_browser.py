@@ -393,4 +393,5 @@ def test_year_totals_follow_the_inputs(page, live_server, long_editor):
     page.goto(f"{live_server}/trackers/{long_editor.id}/targets")
     week = LONG_FIRST + timedelta(weeks=60)
     page.fill(f"#target-{week.isoformat()}", "5")
-    expect(page.locator(f'[data-year-total="{week.year}"]')).to_have_text(f"5 planned in {week.year}")
+    expect(page.locator(f'[data-year-total="{week.year}"]')).to_have_text("5 planned")
+    expect(page.get_by_role("heading", name=str(week.year), exact=True)).to_be_visible()
