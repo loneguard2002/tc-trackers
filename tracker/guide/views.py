@@ -3,7 +3,11 @@ when stuck."""
 
 from __future__ import annotations
 
-from flask import render_template, request
+import base64
+from functools import cache
+from pathlib import Path
+
+from flask import Response, abort, current_app, flash, redirect, render_template, request, url_for
 
 from ..auth import current_user, login_required
 from ..auth.permissions import PERMISSIONS, has_permission
@@ -11,9 +15,12 @@ from ..auth.roles import ROLE_ORDER, tracker_roles
 from ..db import get_session
 from ..ids import parse_id
 from ..models import Tracker, User
+from ..report import limits
+from ..report.render import RenderBusy, html_to_pdf
 from . import bp
 from .content import ADMIN_SECTIONS, ROLE_SECTIONS, STUCK, Section, Step, fill
 
+EXPORT_WAIT_SECONDS = 3  # as for the report downloads: a short wait for a conversion slot
 ROLE_BLURBS = {"owner": "Sets the tracker up", "editor": "Fills it in each week", "viewer": "Reads the report"}
 
 
@@ -72,3 +79,40 @@ def index():
         permission_names={key: value[0] for key, value in PERMISSIONS.items()},
         guide_fill=fill,
     )
+
+
+@cache
+def _shot_uri(path: str) -> str:
+    return "data:image/png;base64," + base64.b64encode(Path(path).read_bytes()).decode("ascii")
+
+
+@bp.get("/help/quick-start/<section>.pdf")
+@login_required
+def quick_start(section: str):
+    """The one-page A4 quick start for a role, in the generic words (no tracker is open here)."""
+    chosen = next((item for item in ROLE_SECTIONS if item.key == section), None)
+    if chosen is None:
+        abort(404)
+    back = redirect(url_for("guide.index", section=section))
+    db = get_session()
+    per_minute = limits.load_per_minute(db)
+    if not limits.allow(db, current_user().id, per_minute):
+        flash(limits.limit_message(per_minute), "warning")
+        return back
+    folder = Path(current_app.static_folder) / "guide"
+    html = render_template(
+        "guide/print.html",
+        section=chosen,
+        css=(Path(current_app.static_folder) / "tracker.css").read_text(encoding="utf-8"),
+        shot_uri=lambda name: _shot_uri(str(folder / f"{name}.png")),
+        permission_names={key: value[0] for key, value in PERMISSIONS.items()},
+        guide_fill=fill,
+    )
+    try:
+        data = html_to_pdf(html, wait=EXPORT_WAIT_SECONDS)
+    except RenderBusy as busy:
+        flash(str(busy), "warning")
+        return back
+    response = Response(data, mimetype="application/pdf")
+    response.headers["Content-Disposition"] = f'attachment; filename="tracker-quick-start-{section}.pdf"'
+    return response

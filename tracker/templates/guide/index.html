@@ -25,6 +25,7 @@
 <section class="guide-section" aria-labelledby="guide-{{ section.key }}">
   <h2 id="guide-{{ section.key }}">{{ section.title }}</h2>
   <p>{{ guide_fill(section.intro, label) }}</p>
+  <p><a href="{{ url_for('guide.quick_start', section=section.key) }}">Download as a one-page PDF</a></p>
   {% if section.reads %}
   <div class="section-table guide-reads">
   <table class="table">

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>{{ section.title }}</title>
+  <style>
+{{ css|safe }}
+@page { size: A4 portrait; margin: 10mm; }
+body { background: #fff; margin: 0; padding: 0; font-size: 11px; line-height: 1.3; }
+h1 { font-size: 17px; margin: 0 0 3px; }
+.qs-intro { margin: 0 0 6px; }
+.qs-reads { width: 100%; border-collapse: collapse; margin: 0 0 6px; font-size: 10px; }
+.qs-reads th, .qs-reads td { text-align: left; vertical-align: top; padding: 2px 6px; border-bottom: 1px solid #ccc; }
+.qs-steps { list-style: none; margin: 0; padding: 0; }
+.qs-step { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-top: 1px solid #ccc; break-inside: avoid; }
+.qs-text { flex: 1 1 0; min-width: 0; }
+.qs-text h2 { font-size: 12px; margin: 0 0 2px; }
+.qs-text p { margin: 0 0 2px; }
+.qs-frame { flex: 0 0 90mm; height: 42mm; overflow: hidden; border: 1px solid #999; }
+.qs-frame img { display: block; width: 100%; }
+.qs-foot { margin: 6px 0 0; color: #555; font-size: 10px; }
+  </style>
+</head>
+<body>
+<h1>{{ section.title }}</h1>
+<p class="qs-intro">{{ guide_fill(section.intro, None) }}</p>
+{% if section.reads %}
+<table class="qs-reads">
+  <thead><tr><th scope="col">What the report shows</th><th scope="col">What it tells you</th></tr></thead>
+  <tbody>
+    {% for shows, tells in section.reads %}
+    <tr><th scope="row">{{ guide_fill(shows, None) }}</th><td>{{ guide_fill(tells, None) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<ol class="qs-steps">
+  {% for step in section.steps %}
+  <li class="qs-step">
+    <div class="qs-text">
+      <h2>{{ loop.index }}. {{ guide_fill(step.title, None) }} <span class="tag">{{ guide_fill(step.where, None) }}</span></h2>
+      <p>{{ guide_fill(step.text, None) }}</p>
+      {% if step.must %}<p><strong>Note:</strong> {{ guide_fill(step.must, None) }}</p>{% endif %}
+      {% if step.permission %}<p><em>Needs the {{ permission_names[step.permission] }} permission.</em></p>{% endif %}
+      {% if step.owner_only %}<p><em>Only on trackers you are Owner of.</em></p>{% endif %}
+    </div>
+    {% if step.shot %}<div class="qs-frame"><img src="{{ shot_uri(step.shot) }}" alt="Screenshot: {{ guide_fill(step.title, None) }}"></div>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+<p class="qs-foot">Open Help in the tracker for more.</p>
+</body>
+</html>
