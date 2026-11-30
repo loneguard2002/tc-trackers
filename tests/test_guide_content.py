@@ -35,7 +35,8 @@ def test_role_steps_need_no_more_than_their_section(app):
         if step.permission:
             continue
         for endpoint in step.endpoints:
-            role = app.view_functions[endpoint].required_role
+            role = getattr(app.view_functions[endpoint], "required_role", None)
+            assert role is not None, f"{endpoint} has no required_role"
             assert ROLE_ORDER[role] <= ROLE_ORDER[sec.role], f"{endpoint} needs {role}, more than {sec.role}"
 
 
@@ -50,6 +51,24 @@ def test_permission_steps_name_what_the_route_requires(app):
                 ), f"{endpoint} does not require {step.permission}"
             if step.admin_only:
                 assert getattr(view, "admin_only", False) is True, f"{endpoint} is not administrator-only"
+            else:
+                assert not getattr(view, "admin_only", False), f"{endpoint} is administrator-only; the step is not"
+            if step.also_needs:
+                assert getattr(view, "required_permission", None) == step.also_needs, (
+                    f"{endpoint} does not require {step.also_needs}"
+                )
+            if not step.permission and not step.admin_only:
+                assert getattr(view, "required_permission", None) is None, (
+                    f"{endpoint} requires {view.required_permission}; step '{step.title}' names no permission"
+                )
+
+
+def test_owner_only_steps_match_owner_routes(app):
+    for _sec, step in _steps(ADMIN_SECTIONS):
+        owner_routes = [e for e in step.endpoints if getattr(app.view_functions[e], "required_role", None) == "owner"]
+        assert bool(owner_routes) == step.owner_only, (
+            f"'{step.title}': owner_only={step.owner_only} but owner routes are {owner_routes}"
+        )
 
 
 def test_every_admin_step_needs_a_permission_or_administrator():

@@ -2347,17 +2347,17 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .guide-blurb { font-weight: 400; }
 .guide-steps { margin: 12px 0 24px; padding-left: 1.5rem; }
 .guide-step { margin: 0 0 16px; }
-.guide-step h3 { margin: 0 0 4px; font-size: 1rem; }
+.guide-step :is(h3, h4) { margin: 0 0 4px; font-size: 1rem; }
 .guide-step p { margin: 4px 0; max-width: var(--field-text); }
 .guide-must { color: var(--warning); }
 .guide-needs { color: var(--muted); font-size: .9rem; }
 .guide-reads { margin: 12px 0; }
-.guide-reads th[scope="row"] { font-weight: 600; width: 40%; }
+.guide-reads tbody th { width: 40%; color: var(--text); font-size: .875rem; font-weight: 600; letter-spacing: normal; text-transform: none; white-space: normal; }
 .guide-stuck dt { margin-top: 12px; font-weight: 600; }
 .guide-stuck dd { margin: 2px 0 0; max-width: var(--field-text); }
 @media (max-width: 640px) { .guide-blurb { display: none; } }
 
-.guide-hint { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--warning); border-radius: 6px; color: var(--warning); }
+.guide-hint { margin: 0.75rem 0; }
 .guide-hint a { color: inherit; font-weight: 600; text-decoration: underline; }
 
 /* Status at a glance, below the answer card: tiles, status strip, risks, locations. Scoped so the classic view is untouched. */
