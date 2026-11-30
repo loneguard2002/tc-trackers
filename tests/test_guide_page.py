@@ -113,6 +113,15 @@ def test_tracker_nav_links_to_help(client, logged_in_user, grant, tracker_factor
     assert f'href="/help?tracker={tracker.id}"' in line and "How to use this tracker" in line
 
 
+def test_steps_show_their_screenshot(client, logged_in_user):
+    html = client.get("/help?section=owner").get_data(as_text=True)
+    start = html.index("<img", html.index('id="guide-owner"'))
+    tag = html[start : html.index(">", start)]
+    assert 'src="/static/guide/owner-groups.png"' in html
+    assert 'alt="Screenshot: Add the groups"' in html
+    assert 'class="guide-shot"' in tag and 'loading="lazy"' in tag
+
+
 def test_stuck_list_is_always_shown(client, logged_in_user):
     html = client.get("/help").get_data(as_text=True)
     assert "Stuck?" in html and "The Entries tab has no form." in html

@@ -2363,6 +2363,7 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .guide-reads tbody th { width: 40%; color: var(--text); font-size: .875rem; font-weight: 600; letter-spacing: normal; text-transform: none; white-space: normal; }
 .guide-stuck dt { margin-top: 12px; font-weight: 600; }
 .guide-stuck dd { margin: 2px 0 0; max-width: var(--field-text); }
+.guide-shot { display: block; max-width: 100%; height: auto; margin: 8px 0 4px; border: 1px solid var(--border); border-radius: var(--radius); }
 @media (max-width: 640px) { .guide-blurb { display: none; } }
 
 .guide-hint { margin: 0.75rem 0; }
