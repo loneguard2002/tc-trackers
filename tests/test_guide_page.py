@@ -81,6 +81,29 @@ def test_admin_parts_follow_permissions(client, db, user_factory, give_set):
         assert f">{heading}<" in html
 
 
+def test_create_teams_step_needs_both_permissions(client, db, user_factory, give_set):
+    from conftest import sign_in
+
+    only_create = user_factory()
+    give_set(["create_teams"], user=only_create)
+    sign_in(client, only_create)
+    assert "Create teams" not in client.get("/help").get_data(as_text=True)
+
+    both = user_factory()
+    give_set(["create_teams", "manage_teams"], user=both)
+    sign_in(client, both)
+    assert "Create teams" in client.get("/help").get_data(as_text=True)
+
+
+def test_archive_step_says_owner_only(client, db, user_factory, give_set):
+    from conftest import sign_in
+
+    user = user_factory()
+    give_set(["archive_trackers"], user=user)
+    sign_in(client, user)
+    assert "Only on trackers you are Owner of." in client.get("/help").get_data(as_text=True)
+
+
 def test_tracker_nav_links_to_help(client, logged_in_user, grant, tracker_factory):
     tracker = tracker_factory()
     grant(logged_in_user, tracker, "viewer")

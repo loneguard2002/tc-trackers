@@ -17,14 +17,13 @@ from .content import ADMIN_SECTIONS, ROLE_SECTIONS, STUCK, Section, Step, fill
 ROLE_BLURBS = {"owner": "Sets the tracker up", "editor": "Fills it in each week", "viewer": "Reads the report"}
 
 
-def open_section(user: User, tracker_role: str | None, requested: str | None) -> str:
-    """The section to open: the one asked for, else the role on the tracker, else the highest role the user holds."""
+def open_section(roles: dict[int, str], tracker_role: str | None, requested: str | None) -> str:
+    """The section to open: the one asked for, else the role on the tracker, else the highest role held (``roles``)."""
     if requested in ROLE_ORDER:
         return requested
     if tracker_role in ROLE_ORDER:
         return tracker_role
-    roles = tracker_roles(get_session(), user).values()
-    return max(roles, key=ROLE_ORDER.__getitem__, default="viewer")
+    return max(roles.values(), key=ROLE_ORDER.__getitem__, default="viewer")
 
 
 def visible_admin_sections(user: User) -> list[tuple[Section, list[Step]]]:
@@ -34,7 +33,12 @@ def visible_admin_sections(user: User) -> list[tuple[Section, list[Step]]]:
         steps = [
             step
             for step in section.steps
-            if (step.permission and has_permission(user, step.permission)) or (step.admin_only and user.is_admin)
+            if (
+                step.permission
+                and has_permission(user, step.permission)
+                and (not step.also_needs or has_permission(user, step.also_needs))
+            )
+            or (step.admin_only and user.is_admin)
         ]
         if steps:
             shown.append((section, steps))
@@ -48,9 +52,10 @@ def index():
     db = get_session()
     tracker = None
     tracker_role = None
+    roles = tracker_roles(db, user)
     tracker_id = parse_id(request.args.get("tracker"))
     if tracker_id is not None:
-        role = tracker_roles(db, user).get(tracker_id)
+        role = roles.get(tracker_id)
         if role is not None:
             tracker, tracker_role = db.get(Tracker, tracker_id), role
     return render_template(
@@ -59,7 +64,7 @@ def index():
         current_page="help",
         sections=ROLE_SECTIONS,
         blurbs=ROLE_BLURBS,
-        open_key=open_section(user, tracker_role, request.args.get("section")),
+        open_key=open_section(roles, tracker_role, request.args.get("section")),
         label=tracker.group_label if tracker else None,
         tracker=tracker,
         admin_sections=visible_admin_sections(user),

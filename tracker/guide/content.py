@@ -21,7 +21,9 @@ class Step:
     where: str
     endpoints: tuple[str, ...]
     permission: str | None = None
+    also_needs: str | None = None  # a second permission the step needs
     admin_only: bool = False
+    owner_only: bool = False  # the route also needs the Owner role on the tracker
     must: str | None = None  # a warning shown beside the step
     shot: str | None = None  # the screenshot name, if any
 
@@ -125,8 +127,11 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
             Step(
                 title="Update each {group}",
                 where="{Groups} tab",
-                endpoints=("trackers.set_group_status",),
-                text="Set each {group}'s status, planned date, ready figure and comment.",
+                endpoints=("trackers.edit_group", "trackers.set_group_status"),
+                text=(
+                    "Set each {group}'s status, planned date, ready figure and comment. "
+                    "You can also do this from the {groups} list on the report."
+                ),
             ),
             Step(
                 title="Write the weekly update",
@@ -150,8 +155,11 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
         reads=(
             ("Needed from you", "Anything waiting on the person reading the report."),
             (
-                "Completed, This week, Forecast",
-                "The total so far, this week's figure, and when the work is forecast to finish.",
+                "Completed, This week, Rate, Forecast",
+                (
+                    "The total so far, this week's figure, the recent weekly rate, and when the work is forecast "
+                    "to finish."
+                ),
             ),
             ("Remaining", "What is left, against the plan."),
             ("Status, last 12 weeks", "Whether each week was on track."),
@@ -203,7 +211,11 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 where="Administration › Teams",
                 endpoints=("teams.create",),
                 permission="create_teams",
-                text="Add a new team. Creating teams is a separate permission from managing them.",
+                also_needs="manage_teams",
+                text=(
+                    "Add a new team. Creating teams is a separate permission, and opening the Teams pages needs "
+                    "Manage teams as well."
+                ),
             ),
             Step(
                 title="Unblock sign-ins",
@@ -254,7 +266,11 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 where="Settings tab",
                 endpoints=("trackers.archive",),
                 permission="archive_trackers",
-                text="Archive a finished tracker. Nobody can change it afterwards.",
+                owner_only=True,
+                text=(
+                    "Archive a finished tracker you are Owner of, from its Settings tab. "
+                    "Nobody can change it afterwards."
+                ),
             ),
             Step(
                 title="See every tracker",
@@ -324,11 +340,17 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
 )
 
 STUCK: tuple[tuple[str, str], ...] = (
-    ("I cannot see the Entries tab.", "You are a Viewer on this tracker. Ask the Owner for the Editor role."),
+    (
+        "I cannot see the Entries tab.",
+        "You are a Viewer on this tracker. Ask the tracker Owner or whoever manages teams for the Editor role.",
+    ),
     ("The Entries tab has no form.", "The tracker has no {groups} yet. The Owner adds them on the {Groups} tab."),
     (
         "A tracker is missing from Home.",
-        "You do not have access to its region yet. Ask the Owner or an administrator.",
+        (
+            "You do not have access to it yet. Access comes from a region, a team or a direct role; "
+            "ask the tracker Owner or an administrator."
+        ),
     ),
     ("I do not know what my role allows.", "Click the ⓘ next to Your role at the top of the tracker."),
 )
