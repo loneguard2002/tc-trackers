@@ -1895,7 +1895,9 @@ dialog.perm-drawer[open] { display: block; animation: drawer-in .25s ease-out; }
 .feedback-page-line { margin: 6px 0 0; }
 /* The pop-up's header: the page it is about, the title for the chosen kind, then the two kinds as tabs across the
    full width. The tabs are radio buttons, so the form works without JavaScript. */
-.feedback-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding-bottom: 0; background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
+/* Only the pop-up's title bar: a request's own head (.feedback-request > .feedback-head) shares the class name and
+   must not take these two columns, which squeezed it into narrow columns in a smaller panel. */
+.list-dialog-head.feedback-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding-bottom: 0; background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
 .feedback-eyebrow { margin: 0; color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .list-dialog-head.feedback-head h2 { font-size: 1.2rem; }
 .feedback-kinds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 6px 0 0; }
