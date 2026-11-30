@@ -253,3 +253,31 @@ def test_opening_a_request_clears_the_new_reply_mark_and_the_count(page, live_se
     expect(page.locator(f'tr[data-request="{made.id}"]')).not_to_contain_text("New reply")
     assert page.evaluate("window.__csp") == []
     assert page.evaluate("window.__errors") == []
+
+
+@pytest.mark.parametrize("width", [900, 1280])
+def test_the_request_head_stacks_its_lines_in_the_panel(page, live_server, user_factory, give_set, db, width):
+    # The owner's report (30 Nov 2026): in a smaller window the head squeezed into two narrow columns.
+    sam = user_factory(full_name="Sam Taylor", email="sam.taylor.long.address@tradition.example.com")
+    reviewer = user_factory(full_name="Robin Lee")
+    give_set(["manage_feedback"], user=reviewer)
+    made = service.create_request(db, sam, "idea", "Dark theme", "", "Trackers", "/", "Chrome on Windows", [])
+    db.commit()
+    page.set_viewport_size({"width": width, "height": 900})
+    page.add_init_script(RECORDER)
+    browser_sign_in(page, live_server, reviewer)
+    page.goto(f"{live_server}/admin/feedback?request={made.id}")
+    head = page.locator("#feedback-panel .feedback-request > .feedback-head")
+    expect(head).to_be_visible()
+    box = head.bounding_box()
+    kind, summary = (
+        head.locator(".feedback-head-kind").bounding_box(),
+        head.locator(".feedback-head-summary").bounding_box(),
+    )
+    assert summary["y"] >= kind["y"] + kind["height"] - 1  # one line under another, not side by side
+    sender = head.locator(".feedback-head-from").bounding_box()
+    assert sender["width"] > box["width"] * 0.8 and sender["height"] < 60  # the full width, not a narrow column
+    assert head.locator("select[name=status]").bounding_box()["width"] >= 120  # the status reads in full
+    save = head.get_by_role("button", name="Save status").bounding_box()
+    assert save["height"] < 50  # one line
+    assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
