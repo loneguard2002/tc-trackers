@@ -243,7 +243,7 @@ class Tracker(Base):
         CheckConstraint("status IN ('active', 'archived')", name="status"),
         CheckConstraint("week_ending_weekday BETWEEN 0 AND 6", name="weekday"),
         CheckConstraint("last_week_ending >= first_week_ending", name="span_order"),
-        CheckConstraint("last_week_ending - first_week_ending <= 357", name="span_52_weeks"),
+        CheckConstraint("last_week_ending - first_week_ending <= 721", name="span_104_weeks"),
         CheckConstraint("moving_average_weeks BETWEEN 1 AND 12", name="moving_average_weeks"),
         Index("ix_trackers_team_id", "team_id"),
         Index("ix_trackers_business_line_id", "business_line_id"),

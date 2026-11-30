@@ -109,7 +109,7 @@
     var problem = "";
     if (weekdayOf(last) !== weekday) problem = "The last week-ending must fall on a " + WEEKDAYS[weekday] + ".";
     else if (last < first) problem = "The last week-ending must be on or after the first.";
-    else if (last - first > 51 * 7 * DAY) problem = "The last week-ending must be no more than 52 weeks after the first.";
+    else if (last - first > 103 * 7 * DAY) problem = "The last week-ending must be no more than 104 weeks (2 years) after the first.";
     if (problem) {
       timeline.hidden = true;
       if (periodLine) {

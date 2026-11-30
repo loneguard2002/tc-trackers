@@ -36,16 +36,16 @@ def test_report_date_on_week_ending_day_maps_to_previous_week():
     assert report_date_to_week_ending(date(2026, 10, 16), FRI) == date(2026, 10, 9)
 
 
-def test_week_endings_52_max():
+def test_week_endings_104_max():
     first = date(2026, 1, 2)
-    assert len(week_endings(first, max_last_week_ending(first))) == 52
-    with pytest.raises(ValueError):
-        week_endings(first, first + timedelta(weeks=52))
+    assert len(week_endings(first, max_last_week_ending(first))) == 104
+    with pytest.raises(ValueError, match="104-week limit"):
+        week_endings(first, first + timedelta(weeks=104))
 
 
-def test_max_last_week_ending_is_51_weeks_after_first():
+def test_max_last_week_ending_is_103_weeks_after_first():
     first = date(2026, 1, 2)
-    assert max_last_week_ending(first) == first + timedelta(weeks=51)
+    assert max_last_week_ending(first) == first + timedelta(weeks=103)
 
 
 def test_week_endings_misaligned():

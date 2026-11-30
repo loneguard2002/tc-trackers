@@ -1805,6 +1805,7 @@ dialog.perm-drawer[open] { display: block; animation: drawer-in .25s ease-out; }
 .wizard-weeks-sum { margin: 0; font-size: .875rem; font-weight: 600; }
 .wizard-weeks-bar { display: flex; gap: 2px; }
 .wizard-weeks-bar:empty { display: none; }
+.wizard-weeks-bar.is-long { gap: 1px; }
 .wizard-week { flex: 1 1 0; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
 .wizard-week.is-target { background: var(--warning); }
 .wizard-week.is-after-target { background: color-mix(in srgb, var(--warning) 30%, var(--surface)); }

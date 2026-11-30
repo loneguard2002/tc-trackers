@@ -48,9 +48,11 @@ def test_first_week_snaps_to_week_ending_day():
     assert values["completed_before_first"] == 10
 
 
-def test_last_week_beyond_52_rejected():
-    _, errors = validate_tracker_form(tracker_form(last_week_ending="2027-12-31"))
-    assert any("52 weeks" in e for e in errors)
+def test_two_years_accepted_and_longer_rejected():
+    _, ok = validate_tracker_form(tracker_form(last_week_ending="2028-08-25"))  # 4 Sep 2026 + 103 weeks
+    assert ok == []
+    _, errors = validate_tracker_form(tracker_form(last_week_ending="2028-09-01"))  # 104 weeks after
+    assert any("at most 104 weeks (2 years)" in e for e in errors)
 
 
 def test_last_week_must_be_week_ending_day():

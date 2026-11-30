@@ -64,11 +64,15 @@ def test_first_week_snaps_to_week_ending_day(client, logged_in_admin, db, labels
     assert db.scalars(select(Tracker)).one().first_week_ending == date(2026, 9, 4)
 
 
-def test_last_week_beyond_52_rejected(client, logged_in_admin, db, labels_form):
-    response = post(client, "/trackers/new", {**SETTINGS, **labels_form, "last_week_ending": "2027-12-31"})
-    assert response.status_code == 400
-    assert b"52 weeks" in response.data
+def test_last_week_beyond_two_years_rejected(client, logged_in_admin, db, labels_form):
+    response = post(client, "/trackers/new", {**SETTINGS, **labels_form, "last_week_ending": "2028-09-01"})
+    assert response.status_code == 400 and b"104 weeks (2 years)" in response.data
     assert db.scalars(select(Tracker)).first() is None
+
+
+def test_a_two_year_tracker_is_created(client, logged_in_admin, db, labels_form):
+    post(client, "/trackers/new", {**SETTINGS, **labels_form, "last_week_ending": "2028-08-25"})
+    assert db.scalars(select(Tracker)).one().last_week_ending == date(2028, 8, 25)
 
 
 def test_weekday_change_refused_with_entries(client, logged_in_admin, db, tracker_factory, labels_form):

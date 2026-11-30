@@ -5,7 +5,7 @@ Weekdays are ints with Monday = 0 and Sunday = 6, matching ``date.weekday()``.
 
 from datetime import date, timedelta
 
-MAX_WEEKS_IN_YEAR = 51
+MAX_WEEKS = 104  # a tracker spans at most two years of week-endings
 
 
 def _check_weekday(weekday: int) -> None:
@@ -26,7 +26,7 @@ def first_week_ending(start: date, weekday: int) -> date:
 
 def max_last_week_ending(first: date) -> date:
     """Return the latest permitted last week-ending for a series starting at ``first``."""
-    return first + timedelta(weeks=MAX_WEEKS_IN_YEAR)
+    return first + timedelta(weeks=MAX_WEEKS - 1)
 
 
 def week_endings(first: date, last: date) -> list[date]:
@@ -36,7 +36,7 @@ def week_endings(first: date, last: date) -> list[date]:
     if (last - first).days % 7 != 0:
         raise ValueError(f"last ({last}) is not a whole number of weeks after first ({first})")
     if last > max_last_week_ending(first):
-        raise ValueError(f"last ({last}) is beyond the 52-week limit from first ({first})")
+        raise ValueError(f"last ({last}) is beyond the {MAX_WEEKS}-week limit from first ({first})")
     count = (last - first).days // 7 + 1
     return [first + timedelta(weeks=n) for n in range(count)]
 

@@ -170,3 +170,24 @@ def test_the_new_tracker_pop_up_fits_a_phone(page, live_server, user_factory, re
     box = dialog.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_the_weeks_strip_fits_a_phone_at_two_years(
+    page, live_server, user_factory, region_factory, business_line_factory
+):
+    region_factory("EMEA", "Europe")
+    business_line_factory()
+    browser_sign_in(page, live_server, user_factory(is_admin=True))
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{live_server}/trackers/new")
+    page.fill("#name", "Long rollout")
+    _next(page)
+    page.select_option("#business_line_id", label="Tradition brokerage")
+    page.get_by_label("EMEA – Europe").check()
+    _next(page)
+    page.fill("#start_date", "2026-09-04")
+    page.fill("#last_week_ending", "2028-08-25")
+    expect(page.locator("[data-weeks-sum]")).to_contain_text("104 weeks")
+    widths = page.locator(".wizard-week").evaluate_all("els => els.map(e => e.getBoundingClientRect().width)")
+    assert len(widths) == 104 and min(widths) >= 1
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")

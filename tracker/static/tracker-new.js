@@ -103,7 +103,7 @@
     var first = start + ((weekday - weekdayOf(start) + 7) % 7) * DAY;
     if (weekdayOf(last) !== weekday) return { problem: "The last week-ending must fall on a " + WEEKDAYS[weekday] + ".", field: "last_week_ending" };
     if (last < first) return { problem: "The last week-ending cannot be before the first.", field: "last_week_ending" };
-    if (last - first > 51 * 7 * DAY) return { problem: "The last week-ending must be at most 52 weeks after the first.", field: "last_week_ending" };
+    if (last - first > 103 * 7 * DAY) return { problem: "The last week-ending must be at most 104 weeks (2 years) after the first.", field: "last_week_ending" };
     return { first: first, last: last, count: Math.round((last - first) / (7 * DAY)) + 1, weekday: weekday };
   }
 
@@ -115,6 +115,7 @@
     var sum = strip.querySelector("[data-weeks-sum]");
     var row = strip.querySelector("[data-weeks-bar]");
     row.textContent = "";
+    row.classList.toggle("is-long", !span.problem && span.count > 52);
     strip.hidden = false;
     if (span.problem) {
       sum.textContent = span.problem;

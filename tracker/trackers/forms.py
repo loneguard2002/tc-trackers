@@ -70,11 +70,11 @@ def validate_tracker_form(form: Mapping[str, str], *, locked_weekday: int | None
             else:
                 try:
                     week_endings(first, last)
-                except ValueError as exc:
+                except ValueError:
                     if last < first:
                         errors.append("The last week-ending cannot be before the first.")
                     else:
-                        errors.append(f"The last week-ending must be at most 52 weeks after the first ({exc}).")
+                        errors.append("The last week-ending must be at most 104 weeks (2 years) after the first.")
             values["last_week_ending"] = last
 
     target = _text(form, "target_completion")

@@ -66,7 +66,7 @@
   {% call field('First week-ending', 'Any date moves forward to the next week-ending day.', 'start_date') %}
   <input id="start_date" name="start_date" type="date" value="{{ form.get('start_date', '') }}" required aria-describedby="start_date-help">
   {% endcall %}
-  {% call field('Last week-ending', 'On the week-ending day, at most 52 weeks after the first.', 'last_week_ending') %}
+  {% call field('Last week-ending', 'On the week-ending day, at most 104 weeks (2 years) after the first.', 'last_week_ending') %}
   <input id="last_week_ending" name="last_week_ending" type="date" value="{{ form.get('last_week_ending', '') }}" required aria-describedby="last_week_ending-help">
   {% endcall %}
 </div>
