@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import record
 from ..auth.roles import give_creator_ownership
-from ..engine.weeks import max_last_week_ending, report_date_to_week_ending, week_endings
+from ..engine.weeks import MAX_WEEKS, max_last_week_ending, report_date_to_week_ending, week_endings
 from ..lists.catalogue import set_tracker_regions, tracker_labels
 from ..models import Group, ReportInput, Risk, Tracker, User, Week
 from ..trackers.targets import record_target_change
@@ -35,7 +35,7 @@ SHEET_RISKS = "Risks & Issues"
 SHEET_INPUTS = "Report Inputs"
 
 GROUP_ROWS = range(5, 11)
-WEEK_ROWS = range(5, 57)
+WEEK_ROWS = range(5, 5 + MAX_WEEKS)  # one row per week, up to two years
 RISK_ROWS = range(5, 20)
 RAG_VALUES = ("Green", "Amber", "Red")
 RISK_STATUSES = ("Open", "In progress", "Closed")
@@ -292,9 +292,9 @@ def _read_settings(workbook, weekday: int):
         raise ImportError_(f"{_ref(sheet, 'B10')} must be between 1 and 12.")
 
     first_report = _snap_back(first_raw, report_day)
-    # The workbook's "last report date used": whole weeks after the first, at least the first, at most 51 weeks.
+    # The workbook's "last report date used": whole weeks after the first, at least the first, at most two years.
     whole_weeks = (last_raw - first_report).days // 7
-    last_report = first_report + timedelta(weeks=min(51, max(0, whole_weeks)))
+    last_report = first_report + timedelta(weeks=min(MAX_WEEKS - 1, max(0, whole_weeks)))
     first_we = report_date_to_week_ending(first_report, weekday)
     last_we = min(report_date_to_week_ending(last_report, weekday), max_last_week_ending(first_we))
     settings = {

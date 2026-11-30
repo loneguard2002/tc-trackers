@@ -146,12 +146,31 @@ def test_import_reports_mismatch_in_preview(fixture_xlsx_mismatch):
     assert p.mismatch == 1
 
 
-def test_import_caps_the_last_report_date_at_51_weeks_after_the_first():
+def test_import_caps_the_last_report_date_at_103_weeks_after_the_first():
     def far(wb):
         wb["Settings"]["B7"] = datetime(2030, 1, 7)
 
     p = read_workbook(tweaked(far), weekday=4)
-    assert len(p.weeks) == 52 and p.settings["last_week_ending"] == date(2027, 8, 27)
+    assert len(p.weeks) == 104 and p.settings["last_week_ending"] == date(2028, 8, 25)
+
+
+def test_import_reads_a_two_year_workbook_to_its_last_week():
+    def two_years(wb):
+        wb["Settings"]["B7"] = datetime(2028, 8, 28)  # the Monday 103 weeks after the first report
+        wb["Weekly Tracker"]["C108"] = 4  # the 104th week
+
+    p = read_workbook(tweaked(two_years), weekday=4)
+    assert len(p.weeks) == 104 and p.weeks[-1] == {"week_ending": date(2028, 8, 25), "target": None, "actual": 4}
+
+
+def test_a_totals_row_below_the_weeks_is_never_read():
+    def year_with_totals(wb):
+        wb["Settings"]["B7"] = datetime(2027, 8, 30)  # 52 weeks
+        wb["Weekly Tracker"]["A57"] = "Total"
+        wb["Weekly Tracker"]["C57"] = "=SUM(C5:C56)"  # a formula the importer would refuse if it read it
+
+    p = read_workbook(tweaked(year_with_totals), weekday=4)
+    assert len(p.weeks) == 52
 
 
 def test_import_rejects_unsafe_formula():
@@ -261,6 +280,20 @@ def test_import_page_requires_sign_in(client):
 
 
 # --- Database tests ----------------------------------------------------------------------------------------------
+
+
+def test_a_two_year_workbook_creates_a_two_year_tracker(db, user_factory):
+    def two_years(wb):
+        wb["Settings"]["B7"] = datetime(2028, 8, 28)
+        wb["Weekly Tracker"]["C108"] = 4
+
+    p = read_workbook(tweaked(two_years), weekday=4)
+    tracker = create_tracker_from_preview(db, p, "Long rollout", "devices", "Location", user_factory().id, True)
+    db.commit()
+    stored = db.get(Tracker, tracker.id)
+    assert stored.last_week_ending == date(2028, 8, 25)
+    last = db.get(Week, (tracker.id, date(2028, 8, 25)))
+    assert last.imported_actual == 4
 
 
 def test_import_creates_tracker(db, fixture_xlsx, user_factory):

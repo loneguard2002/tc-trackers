@@ -81,6 +81,17 @@ def test_the_import_page_links_the_template_and_guides(client, logged_in_admin):
     assert response.status_code == 200
     assert response.headers["Content-Disposition"].startswith("attachment; filename=import-template.xlsx")
     assert load_workbook(BytesIO(response.data)).sheetnames[0] == "Instructions"
+    assert "at most 104 weeks (2 years)" in page
+
+
+def test_the_template_has_a_row_for_each_of_104_weeks():
+    workbook = build_template()
+    weeks = workbook["Weekly Tracker"]
+    assert weeks.cell(108, 1).value == "=Settings!$B$6+721" and weeks.cell(109, 1).value is None
+    assert weeks.cell(7, 1).value == "=Settings!$B$6+14"
+    assert workbook["Settings"]["A7"].value == "Last report date (at most 103 weeks after the first)"
+    instructions = " ".join(str(c.value) for row in workbook["Instructions"].iter_rows() for c in row if c.value)
+    assert "at most 104 weeks (2 years) apart" in instructions
 
 
 def test_the_preview_warns_about_example_values(client, logged_in_admin):

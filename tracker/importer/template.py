@@ -72,8 +72,8 @@ INSTRUCTIONS = [
     ("Only the shaded cells are read. Everything else is a label or a help column and may be left as it is.", None),
     ("", None),
     ("The sheets", HEAD),
-    (f"{SHEET_SETTINGS}: the report day, the first and last report dates (at most 52 weeks apart), the target "
-     "completion date, anything completed before the first report, and the weeks in the moving average.", None),
+    (f"{SHEET_SETTINGS}: the report day, the first and last report dates (at most 104 weeks (2 years) apart), the "
+     "target completion date, anything completed before the first report, and the weeks in the moving average.", None),
     (f"{SHEET_GROUPS}: up to {len(GROUP_ROWS)} locations (or other groups), one per row: name, total scope, completed "
      "so far, ready but not complete, planned completion, RAG and a comment. Keep the Total row below them.", None),
     (f"{SHEET_WEEKS}: one row per week from the first report: the weekly target and what was actually done. Leave "
@@ -124,7 +124,7 @@ def _settings(sheet) -> None:
     rows = [
         (5, "Report day", "Friday", None),
         (6, "First report date", FIRST_REPORT, DATE),
-        (7, "Last report date (at most 51 weeks after the first)", LAST_REPORT, DATE),
+        (7, "Last report date (at most 103 weeks after the first)", LAST_REPORT, DATE),
         (8, "Target completion date (optional)", LAST_REPORT, DATE),
         (9, "Completed before the first report", 0, None),
         (10, "Weeks in the moving average (1 to 12)", 3, None),
