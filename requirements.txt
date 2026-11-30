@@ -17,4 +17,4 @@ ruff
 sqlfluff
 PyYAML
 tzdata
-nh3
+nh3==0.3.8  # the email HTML cleaner; pinned so a server never gets an untested version
