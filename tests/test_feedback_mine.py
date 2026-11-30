@@ -214,7 +214,11 @@ def test_reviewers_show_as_the_team_and_email_notes_are_left_out(client, sam, ma
     db.commit()
     assert db.scalars(select(FeedbackMessage).where(FeedbackMessage.role == "system")).all()
     page = text_of(client.get(f"{URL}/{made.id}"))
-    assert TEAM in page and "We looked at it." in page and "Status: Planned" in page
+    assert (
+        TEAM in page
+        and "We looked at it." in page
+        and '<strong>Status:</strong> <span class="status-pill status-planned">Planned</span>' in page
+    )
     assert "Robin Lee" not in page
     assert "Email not sent" not in page and "mail server" not in page
     assert "Sam Taylor" in page  # the sender's own message
@@ -328,7 +332,11 @@ def test_withdraw_asks_first_then_withdraws_without_email(client, sam, make, db,
     assert reload(db, made).status == "withdrawn"
     assert outbox == []
     page = text_of(client.get(f"{URL}/{made.id}"))
-    assert "Status: Withdrawn" in page and "Your answer" not in page and "Add a message" not in page
+    assert (
+        '<strong>Status:</strong> <span class="status-pill status-withdrawn">Withdrawn</span>' in page
+        and "Your answer" not in page
+        and "Add a message" not in page
+    )
     assert "Withdraw request" not in page
     assert db.scalars(select(AuditLog).where(AuditLog.action == "feedback_withdrawn")).one()
 

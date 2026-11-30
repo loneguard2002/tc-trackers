@@ -2333,6 +2333,16 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
   .act-seg a { padding: 0 10px; }
 }
 
+/* Feedback statuses (feedback/_status.html): each its own colour, the same on every page (the owner, 30 Nov 2026).
+   The text is the status colour on a 12% tint of it, at least 4.5:1 in both themes; the label always shows. */
+.status-pill { display: inline-block; padding: 2px 9px; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, var(--surface)); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.status-new { color: #1260d0; } .status-under_review { color: #6741d9; } .status-waiting { color: #925600; }
+.status-planned { color: #a3307a; } .status-done { color: #087553; } .status-will_not_do { color: #b8283f; }
+.status-withdrawn { color: #4f5d75; border-style: dashed; }
+[data-theme="dark"] .status-new { color: #6ea6ff; } [data-theme="dark"] .status-under_review { color: #b197fc; }
+[data-theme="dark"] .status-waiting { color: #f2a93b; } [data-theme="dark"] .status-planned { color: #f28cc8; }
+[data-theme="dark"] .status-done { color: #3ccf98; } [data-theme="dark"] .status-will_not_do { color: #f27387; }
+[data-theme="dark"] .status-withdrawn { color: #b0b6c1; }
 /* Status at a glance, below the answer card: tiles, status strip, risks, locations. Scoped so the classic view is untouched. */
 .report-glance { --g-actual: #1260d0; --g-plan: #008f82; --g-forecast: #c27a00; display: grid; gap: 16px; max-width: 1280px; }
 [data-theme="dark"] .report-glance { --g-actual: #5b8ff0; --g-plan: #22a596; --g-forecast: #b8801c; }

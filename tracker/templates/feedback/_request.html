@@ -1,4 +1,5 @@
 {% from "macros.html" import csrf_field, icon %}
+{% from "feedback/_status.html" import status_pill %}
 {#- One request: the head, the conversation oldest first with the files under their message, and (``mode``
     "reviewer") the status and reply forms. It is the side panel's fragment, fetched by feedback.js, and the body of
     the request's own page. The "sender" mode (My feedback) shows the reviewers as "Progress Tracker team" and the
@@ -17,7 +18,7 @@
     <p class="feedback-head-kind">{{ kind_name }} · {{ reference }}</p>
     <h2 class="feedback-head-summary">{{ kept.summary }}</h2>
     {% if mode == 'sender' %}
-    <p class="feedback-head-from"><span class="badge badge-{{ {'new': 'info', 'under_review': 'info', 'waiting': 'warning', 'planned': 'info', 'done': 'success'}.get(kept.status, 'muted') }}">{{ status_names[kept.status] }}</span>{% if kept.page_url or kept.page_title %} · {% if kept.page_url %}<a href="{{ kept.page_url }}">{{ kept.page_title or kept.page_url }}</a>{% else %}{{ kept.page_title }}{% endif %}{% endif %}</p>
+    <p class="feedback-head-from">{{ status_pill(kept.status, status_names) }}{% if kept.page_url or kept.page_title %} · {% if kept.page_url %}<a href="{{ kept.page_url }}">{{ kept.page_title or kept.page_url }}</a>{% else %}{{ kept.page_title }}{% endif %}{% endif %}</p>
     <p class="feedback-head-when">Sent {{ when(kept.created_at) }}</p>
     {% else %}
     <p class="feedback-head-from">From {{ sender_name }}{% if kept.page_url or kept.page_title %} · {% if kept.page_url %}<a href="{{ kept.page_url }}">{{ kept.page_title or kept.page_url }}</a>{% else %}{{ kept.page_title }}{% endif %}{% endif %}</p>
@@ -43,7 +44,7 @@
       {% for m in messages %}
       <li class="feedback-item feedback-item-{{ m.role }} feedback-item-{{ m.kind }}">
         {% if m.kind == 'status' %}
-        <p class="feedback-item-line"><strong>Status: {{ status_names.get(m.status_to, m.status_to) }}</strong> <span class="feedback-item-meta">{{ person_name(m) }} · {{ when(m.created_at) }}</span></p>
+        <p class="feedback-item-line"><strong>Status:</strong> {{ status_pill(m.status_to, status_names) }} <span class="feedback-item-meta">{{ person_name(m) }} · {{ when(m.created_at) }}</span></p>
         {% elif m.kind == 'email' %}
         <p class="feedback-item-line feedback-item-note">{{ icon('warning') }}<span>{{ m.body }}</span> <span class="feedback-item-meta">{{ when(m.created_at) }}</span></p>
         {% else %}
