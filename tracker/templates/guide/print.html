@@ -18,8 +18,9 @@ h1 { font-size: 17px; margin: 0 0 3px; }
 .qs-text h2 { font-size: 12px; margin: 0 0 2px; }
 .qs-text p { margin: 0 0 2px; }
 .qs-points { margin: 0 0 2px; padding-left: 14px; }
-.qs-frame { flex: 0 0 76mm; border: 1px solid #999; }
-.qs-frame img { display: block; max-width: 100%; max-height: 44mm; width: auto; height: auto; margin: 0 auto; }
+.qs-frame { flex: none; border: 1px solid #999; line-height: 0; }
+.qs-frame img { display: block; max-width: 76mm; max-height: 44mm; width: auto; height: auto; }
+.qs-roomy .qs-frame img { max-width: 90mm; max-height: 70mm; }
 .qs-foot { margin: 6px 0 0; color: #555; font-size: 10px; }
   </style>
 </head>
@@ -36,7 +37,7 @@ h1 { font-size: 17px; margin: 0 0 3px; }
   </tbody>
 </table>
 {% endif %}
-<ol class="qs-steps">
+<ol class="qs-steps{% if section.steps|length <= 3 %} qs-roomy{% endif %}">
   {% for step in section.steps %}
   <li class="qs-step">
     <div class="qs-text">

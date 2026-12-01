@@ -30,7 +30,7 @@ h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 
 .topbar { position: fixed; inset: 0 0 auto; z-index: 1040; height: var(--topbar-height); display: flex; align-items: center; gap: 16px; padding: 0 24px; background: var(--topbar-bg); color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .09); }
 .brand { color: #fff; font-size: 18px; text-decoration: none; }
-.help-link { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: #e8eef9; font-size: 15px; font-weight: 600; text-decoration: none; }
+.help-link { display: inline-flex; align-items: center; gap: 7px; min-width: 24px; min-height: 24px; padding: 4px; margin-left: auto; color: #e8eef9; font-size: 15px; font-weight: 600; text-decoration: none; }
 .help-link:hover { color: #fff; text-decoration: underline; }
 .help-link svg { width: 20px; height: 20px; flex: none; }
 .help-link + .user-chip { margin-left: 0; }

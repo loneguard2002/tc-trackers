@@ -141,6 +141,11 @@ def test_slugs_ignore_the_label():
     assert step_slug(step) == "step-add-the-groups"
 
 
+def test_slugs_drop_apostrophes():
+    step = next(s for _sec, s in _steps(ROLE_SECTIONS) if s.title == "Change the tracker's settings")
+    assert step_slug(step) == "step-change-the-trackers-settings"
+
+
 def test_create_the_tracker_lists_its_five_parts():
     step = ROLE_SECTIONS[0].steps[0]
     assert [lead for lead, _ in step.points] == ["Details", "Who sees it", "Weeks", "Forecast", "Review"]

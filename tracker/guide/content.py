@@ -51,7 +51,7 @@ def words(label: str | None) -> dict[str, str]:
 
 def step_slug(step: Step) -> str:
     """The step's bookmark on the Help page, made from its unfilled title so it does not change with the label."""
-    return "step-" + re.sub(r"[^a-z0-9]+", "-", step.title.replace("{", "").replace("}", "").lower()).strip("-")
+    return "step-" + re.sub(r"[^a-z0-9]+", "-", re.sub("['’{}]", "", step.title).lower()).strip("-")
 
 
 def fill(text: str, label: str | None) -> str:
@@ -108,12 +108,12 @@ START_SECTION = Section(
         ),
         Step(
             title="Send feedback",
-            where="Feedback, at the top of the page",
+            where="Feedback on this page, at the top of the page",
             endpoints=("feedback.send", "feedback.sent", "feedback.mine", "feedback.mine_request"),
             text=(
                 "Report a problem or share an idea. Follow your requests and the replies under My feedback, which "
-                "appears in the sidebar once you have sent something. If you cannot see Feedback, your "
-                "administrator has switched it off. Earlier requests stay under My feedback."
+                "appears in the sidebar once you have sent something. If you cannot see Feedback on this "
+                "page, your administrator has switched it off. Earlier requests stay under My feedback."
             ),
             shot="start-feedback",
         ),
@@ -190,8 +190,9 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                 where="Settings tab",
                 endpoints=("trackers.settings",),
                 text=(
-                    "Set when the report is sent and which team owns the tracker. Archive it here when it is done, "
-                    "if you hold the Archive trackers permission."
+                    "Set the figures behind the forecast and when the report is sent. With the Manage teams permission "
+                    "you can also move the tracker to another team. With the Archive trackers permission you can "
+                    "archive it here when it is done."
                 ),
                 shot="owner-settings",
             ),

@@ -61,8 +61,7 @@ def test_every_link_target_exists_on_the_help_page(app, client, db, user_factory
             for role, chosen in ((None, None), ("owner", tracker), ("editor", tracker), ("viewer", tracker)):
                 link = help_link(endpoint, sign_in_user, chosen, role)
                 assert link, endpoint
-                if "#" not in link:
-                    continue
+                assert "#" in link, endpoint
                 path, slug = link.split("#")
                 if path not in pages:
                     pages[path] = client.get(path).get_data(as_text=True)
@@ -82,3 +81,11 @@ def test_tracker_nav_has_no_second_help_link(client, logged_in_user, grant, trac
     tracker = tracker_factory()
     grant(logged_in_user, tracker, "viewer")
     assert "How to use this tracker" not in client.get(f"/trackers/{tracker.id}/report").get_data(as_text=True)
+
+
+def test_role_page_without_javascript_links_to_its_role_step(client, logged_in_user, grant, tracker_factory):
+    tracker = tracker_factory()
+    grant(logged_in_user, tracker, "owner")
+    link = _link(client.get(f"/trackers/{tracker.id}/role-guide").get_data(as_text=True))
+    assert link == f"/help?section=owner&tracker={tracker.id}"
+    assert "#" not in link

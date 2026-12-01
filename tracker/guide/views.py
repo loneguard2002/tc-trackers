@@ -118,7 +118,6 @@ def quick_start(section: str):
         shot_uri=lambda name: _shot_uri(str(folder / f"{name}.png")),
         permission_names={key: value[0] for key, value in PERMISSIONS.items()},
         guide_fill=fill,
-        step_slug=step_slug,
     )
     try:
         data = html_to_pdf(html, wait=EXPORT_WAIT_SECONDS)

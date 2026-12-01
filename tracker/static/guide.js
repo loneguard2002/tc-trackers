@@ -48,8 +48,10 @@
     });
     // Previews changed the heights, so bring a linked step back into view.
     if (location.hash.length > 1) {
-      var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (target) target.scrollIntoView();
+      try {
+        var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target) target.scrollIntoView();
+      } catch (e) { /* a malformed hash does nothing */ }
     }
   }
 
