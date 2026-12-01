@@ -194,3 +194,23 @@ def test_load_failures_are_shown(client, keeper, changes_folder):
     page = text_of(client.get(URL))
     assert "2026-12-01-broken.md" in page
     assert "could not be read" in page
+
+
+def test_a_stale_audience_stays_selected_instead_of_widening(client, db, keeper):
+    note = ChangeNote(
+        key="2026-12-01-stale",
+        title="Stale",
+        body="Words.",
+        area="retired_area",
+        audience="manage_retired",
+        suggest="no",
+    )
+    db.add(note)
+    db.commit()
+    page = client.get(f"{URL}?edit={note.id}").get_data(as_text=True)
+    assert '<option value="manage_retired" selected>' in page
+    assert '<option value="retired_area" selected>' in page
+    response = post(client, f"{URL}/{note.id}/save", _fields(area="retired_area", audience="manage_retired"))
+    assert "Unknown audience" in text_of(response) or "Unknown area" in text_of(response)
+    db.expire_all()
+    assert note.audience == "manage_retired"

@@ -33,12 +33,14 @@
       <div class="note-field">
         <label for="area-{{ note.id }}">Area</label>
         <select class="field-s" id="area-{{ note.id }}" name="area">
+          {% if form.area not in areas %}<option value="{{ form.area }}" selected>{{ form.area }} (no longer offered)</option>{% endif %}
           {% for key, name in areas.items() %}<option value="{{ key }}"{% if key == form.area %} selected{% endif %}>{{ name }}</option>{% endfor %}
         </select>
       </div>
       <div class="note-field">
         <label for="audience-{{ note.id }}">Who sees it</label>
         <select id="audience-{{ note.id }}" name="audience">
+          {% if form.audience not in audience_choices|map('first') %}<option value="{{ form.audience }}" selected>{{ audience_name(form.audience) }} (no longer offered)</option>{% endif %}
           {% for key, name in audience_choices %}<option value="{{ key }}"{% if key == form.audience %} selected{% endif %}>{{ name }}</option>{% endfor %}
         </select>
       </div>
