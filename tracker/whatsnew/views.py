@@ -10,10 +10,10 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import func, select
 
 from ..audit import record
-from ..auth import current_user, permission_required
+from ..auth import current_user, login_required, permission_required
 from ..db import get_session
 from ..models import ChangeNote
-from . import bp, loader
+from . import bp, loader, service
 from .notes import AREAS, audience_name, audiences, help_topics, problem
 
 ANNOUNCE_DAYS = 14
@@ -260,3 +260,52 @@ def stop_announcing(note_id: int):
     note.updated_at = _now()
     _log(note, "whats_new_announce_stopped")
     return _back(note, "No longer announced on Home.")
+
+
+RECENT_MONTHS = 20  # the page shows this many months unless asked for everything
+
+
+def _months_back(now: datetime, months: int) -> datetime:
+    """The first moment of the month ``months`` before ``now``'s."""
+    index = now.year * 12 + now.month - 1 - months
+    return datetime(index // 12, index % 12 + 1, 1, tzinfo=timezone.utc)
+
+
+@bp.get("/whats-new")
+@login_required
+def index():
+    db = get_session()
+    person = current_user()
+    now = _now()
+    area = request.args.get("area") or None
+    if area not in AREAS:
+        area = None
+    show_all = request.args.get("all") == "1"
+    since = service.seen_since(person)
+    notes = service.visible_published(db, person, area=area)
+    cutoff = _months_back(now, RECENT_MONTHS)
+    older_hidden = not show_all and any(note.published_at < cutoff for note in notes)
+    if not show_all:
+        notes = [note for note in notes if note.published_at >= cutoff]
+    fresh = [note for note in notes if note.published_at > since]
+    months: list[tuple[str, list[ChangeNote]]] = []
+    for note in notes:
+        if note.published_at > since:
+            continue
+        heading = note.published_at.strftime("%B %Y")
+        if not months or months[-1][0] != heading:
+            months.append((heading, []))
+        months[-1][1].append(note)
+    service.mark_seen(db, person, now)
+    db.commit()
+    return render_template(
+        "whatsnew/index.html",
+        page_title="What's new",
+        current_page="whats_new",
+        fresh=fresh,
+        months=months,
+        older_hidden=older_hidden,
+        show_all=show_all,
+        area=area,
+        areas=AREAS,
+    )

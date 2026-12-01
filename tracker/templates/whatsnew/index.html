@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="whatsnew-page">
+  <div class="whatsnew-head">
+    <div>
+      <h1>What's new</h1>
+      <p class="page-lede">Changes to the app that affect you, newest first.</p>
+    </div>
+    <form class="whatsnew-filter" method="get" action="{{ url_for('whatsnew.index') }}">
+      <label for="whatsnew-area">Area</label>
+      <div class="whatsnew-filter-row">
+        <select class="field-s" id="whatsnew-area" name="area">
+          <option value="">All areas</option>
+          {% for key, name in areas.items() %}<option value="{{ key }}"{% if key == area %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+        <button class="button" type="submit">Show</button>
+      </div>
+    </form>
+  </div>
+
+  {% if not fresh and not months %}
+  <p class="whatsnew-empty">Nothing new yet.</p>
+  {% endif %}
+
+  {% if fresh %}
+  <section class="whatsnew-fresh" aria-labelledby="whatsnew-since">
+    <h2 id="whatsnew-since"><span class="whatsnew-dot" aria-hidden="true"></span>New since your last visit</h2>
+    {% for entry in fresh %}
+    {% with entry_date=entry.published_at %}{% include "whatsnew/_entry.html" %}{% endwith %}
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% for heading, entries in months %}
+  <section class="whatsnew-month" aria-labelledby="whatsnew-month-{{ loop.index }}">
+    <h2 id="whatsnew-month-{{ loop.index }}">{{ heading }}</h2>
+    {% for entry in entries %}
+    <div class="whatsnew-card">{% with entry_date=entry.published_at %}{% include "whatsnew/_entry.html" %}{% endwith %}</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  {% if older_hidden %}
+  <p><a class="button" href="{{ url_for('whatsnew.index', all=1, area=area) }}">Show older changes</a></p>
+  {% endif %}
+</div>
+{% endblock %}
