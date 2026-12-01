@@ -30,6 +30,10 @@ h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 
 .topbar { position: fixed; inset: 0 0 auto; z-index: 1040; height: var(--topbar-height); display: flex; align-items: center; gap: 16px; padding: 0 24px; background: var(--topbar-bg); color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .09); }
 .brand { color: #fff; font-size: 18px; text-decoration: none; }
+.help-link { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: #e8eef9; font-size: 15px; font-weight: 600; text-decoration: none; }
+.help-link:hover { color: #fff; text-decoration: underline; }
+.help-link svg { width: 20px; height: 20px; flex: none; }
+.help-link + .user-chip { margin-left: 0; }
 .user-chip { display: flex; align-items: center; gap: 9px; margin-left: auto; color: #e8eef9; font-size: 16px; font-weight: 600; }
 .user-avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1b4ba7; color: #fff; font-size: 14px; }
 .icon { width: 21px; height: 21px; flex: none; }
@@ -120,7 +124,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus-ring)
   .main-content { width: 100%; margin: 0; padding: 28px 22px 20px; --page-gutter: 22px; }
 }
 @media (max-width: 768px) {
-  .user-label { display: none; }
+  .user-label, .help-link-text { display: none; }
   .main-content { padding: 23px 16px 18px; --page-gutter: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {

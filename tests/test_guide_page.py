@@ -138,7 +138,8 @@ def test_tracker_nav_links_to_help(client, logged_in_user, grant, tracker_factor
     html = client.get(f"/trackers/{tracker.id}/report").get_data(as_text=True)
     start = html.index('<p class="tracker-role">')
     line = html[start : html.index("</p>", start)]
-    assert f'href="/help?tracker={tracker.id}"' in line and "How to use this tracker" in line
+    assert "How to use this tracker" not in line
+    assert '<a class="help-link"' in html and "Help with this page" in html
 
 
 def test_steps_show_their_screenshot(client, logged_in_user):
