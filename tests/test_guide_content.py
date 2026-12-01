@@ -7,9 +7,14 @@ from tracker.auth.roles import ROLE_ORDER
 from tracker.guide.content import (
     ADMIN_SECTIONS,
     INNER_PERMISSION_CHECKS,
+    NO_HELP_LINK,
     ROLE_SECTIONS,
+    START_SECTION,
     STUCK,
+    TAB_BLURBS,
+    TAB_SECTIONS,
     fill,
+    step_slug,
     words,
 )
 
@@ -25,7 +30,7 @@ def test_words_follow_the_trackers_label():
 
 
 def test_every_named_route_exists(app):
-    for _sec, step in _steps(ROLE_SECTIONS + ADMIN_SECTIONS):
+    for _sec, step in _steps((START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS)):
         for endpoint in step.endpoints:
             assert endpoint in app.view_functions, f"{endpoint} is not a route"
 
@@ -41,7 +46,7 @@ def test_role_steps_need_no_more_than_their_section(app):
 
 
 def test_permission_steps_name_what_the_route_requires(app):
-    for _sec, step in _steps(ROLE_SECTIONS + ADMIN_SECTIONS):
+    for _sec, step in _steps((START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS)):
         for endpoint in step.endpoints:
             view = app.view_functions[endpoint]
             if step.permission:
@@ -83,12 +88,13 @@ def test_every_permission_is_in_the_guide():
 def test_section_order_and_keys():
     assert [s.key for s in ROLE_SECTIONS] == ["owner", "editor", "viewer"]
     assert [s.role for s in ROLE_SECTIONS] == ["owner", "editor", "viewer"]
+    assert [s.key for s in TAB_SECTIONS] == ["start", "owner", "editor", "viewer"]
     assert [s.key for s in ADMIN_SECTIONS] == ["people", "lists", "trackers", "application", "admins"]
 
 
 def test_every_text_fills_without_error():
     texts = []
-    for sec in ROLE_SECTIONS + ADMIN_SECTIONS:
+    for sec in (START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS):
         texts += [sec.title, sec.intro]
         for question, answer in sec.reads:
             texts += [question, answer]
@@ -96,8 +102,55 @@ def test_every_text_fills_without_error():
             texts += [step.title, step.text, step.where]
             if step.must:
                 texts.append(step.must)
+            for lead, rest in step.points:
+                texts += [lead, rest]
+            if step.after:
+                texts.append(step.after)
     for question, answer in STUCK:
         texts += [question, answer]
     for label in (None, "Site"):
         for text in texts:
             assert "{" not in fill(text, label), text
+
+
+def test_every_get_route_is_named_or_excused(app):
+    named = {e for _sec, step in _steps((START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS)) for e in step.endpoints}
+    get_routes = {r.endpoint for r in app.url_map.iter_rules() if "GET" in r.methods}
+    missing = sorted(get_routes - named - set(NO_HELP_LINK))
+    assert missing == [], f"no guide step names {missing}; add it to a step or to NO_HELP_LINK"
+    assert set(NO_HELP_LINK) <= set(app.view_functions), "NO_HELP_LINK names a route that does not exist"
+
+
+def test_start_steps_need_no_role_or_permission(app):
+    for step in START_SECTION.steps:
+        assert not step.permission and not step.admin_only
+        for endpoint in step.endpoints:
+            view = app.view_functions[endpoint]
+            assert getattr(view, "required_role", None) is None, endpoint
+            assert getattr(view, "required_permission", None) is None, endpoint
+            assert not getattr(view, "admin_only", False), endpoint
+
+
+def test_slugs_are_unique():
+    slugs = [step_slug(s) for _sec, s in _steps((START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS))]
+    assert len(slugs) == len(set(slugs))
+
+
+def test_slugs_ignore_the_label():
+    step = next(s for s in ROLE_SECTIONS[0].steps if s.title == "Add the {groups}")
+    assert step_slug(step) == "step-add-the-groups"
+
+
+def test_create_the_tracker_lists_its_five_parts():
+    step = ROLE_SECTIONS[0].steps[0]
+    assert [lead for lead, _ in step.points] == ["Details", "Who sees it", "Weeks", "Forecast", "Review"]
+    assert step.after.startswith("Nothing is saved until you press Create tracker.")
+
+
+def test_feedback_step_mentions_it_may_be_off():
+    step = next(s for s in START_SECTION.steps if s.title == "Send feedback")
+    assert "your administrator has switched it off" in step.text + (step.must or "")
+
+
+def test_tab_blurbs_cover_every_tab():
+    assert set(TAB_BLURBS) == {s.key for s in TAB_SECTIONS}
