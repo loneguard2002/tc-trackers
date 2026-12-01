@@ -43,6 +43,8 @@ from .servertable import page_numbers
 from .teams import bp as teams_bp
 from .trackers import bp as trackers_bp
 from .trackers import home
+from .whatsnew import bp as whatsnew_bp
+from .whatsnew import service as whatsnew_service
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +132,30 @@ def create_app(overrides: dict | None = None) -> Flask:
             "feedback_mine_counts": mine_counts,
         }
 
+    @app.context_processor
+    def whats_new_context():
+        """The unread count beside What's new and the drafts count beside Admin › What's new; each is asked only when
+        the menu shows it."""
+
+        def unread() -> int:
+            person = current_user()
+            if not person:
+                return 0
+            try:
+                return whatsnew_service.unread_count(get_session(), person)
+            except SQLAlchemyError:  # the error page must still draw when the database is the problem
+                get_session().rollback()
+                return 0
+
+        def drafts() -> int:
+            try:
+                return whatsnew_service.drafts_count(get_session())
+            except SQLAlchemyError:
+                get_session().rollback()
+                return 0
+
+        return {"whats_new_unread": unread, "whats_new_drafts": drafts}
+
     register_filters(app)
     app.jinja_env.globals["page_numbers"] = page_numbers  # the window of page links in server_pager
     # What each tracker role can do (trackers/_role_guide.html), from one list of rows.
@@ -152,6 +178,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.register_blueprint(importer_bp)
     app.register_blueprint(feedback_bp)
     app.register_blueprint(guide_bp)
+    app.register_blueprint(whatsnew_bp)
     if app.config["SSO_ENABLED"]:
         from .auth.sso import bp as sso_bp
 

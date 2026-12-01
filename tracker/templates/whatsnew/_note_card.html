@@ -1,0 +1,115 @@
+{# One change note in Admin › What's new: closed (a summary and its buttons) or open (the form). #}
+{% set is_open = note.id == open_id %}
+{% set announcing = note.status == 'published' and note.announce and note.announce_until and note.announce_until > now %}
+<article class="note-card{{ ' note-card-open' if is_open }}" id="note-{{ note.id }}" aria-labelledby="note-{{ note.id }}-title">
+  <p class="note-meta">
+    <span class="note-pill note-{{ note.status }}">{{ status_names[note.status] }}</span>
+    {% if note.suggest == 'internal' %}<span class="note-pill note-internal">Behind the scenes</span>{% endif %}
+    {% if announcing %}<span class="note-pill note-announced">On Home until {{ note.announce_until|fdate }}</span>{% endif %}
+    <span class="note-source">From <code>{{ note.key }}.md</code>{% if note.pr %} · PR #{{ note.pr }}{% endif %} · arrived {{ note.created_at|fdate }}{% if note.published_at and note.status == 'published' %} · published {{ note.published_at|fdate }}{% endif %}</span>
+  </p>
+
+  {% if is_open %}
+  <h3 class="sr-only" id="note-{{ note.id }}-title">Editing {{ note.title }}</h3>
+  {% if error %}<p class="flash flash-danger" role="alert">{{ error }}</p>{% endif %}
+  {% if preview %}
+  <section class="note-preview" aria-label="Preview">
+    <p class="note-preview-label">How people will see it</p>
+    {% with entry=preview, entry_date=note.published_at %}{% include "whatsnew/_entry.html" %}{% endwith %}
+  </section>
+  {% endif %}
+  <form class="note-form" method="post" action="{{ url_for('whatsnew.save', note_id=note.id) }}">
+    {{ csrf_field(csrf_token()) }}
+    <div class="note-field">
+      <label for="title-{{ note.id }}">Title</label>
+      <input class="field-l" id="title-{{ note.id }}" name="title" value="{{ form.title }}" maxlength="80" required>
+    </div>
+    <div class="note-field">
+      <label for="body-{{ note.id }}">What changed, in plain words</label>
+      <textarea id="body-{{ note.id }}" name="body" rows="5" maxlength="1000" required aria-describedby="body-help-{{ note.id }}">{{ form.body }}</textarea>
+      <p class="field-help" id="body-help-{{ note.id }}">People see this text exactly as written. A blank line starts a new paragraph. Keep it short and say what they can now do.</p>
+    </div>
+    <div class="note-field-row">
+      <div class="note-field">
+        <label for="area-{{ note.id }}">Area</label>
+        <select class="field-s" id="area-{{ note.id }}" name="area">
+          {% for key, name in areas.items() %}<option value="{{ key }}"{% if key == form.area %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="note-field">
+        <label for="audience-{{ note.id }}">Who sees it</label>
+        <select id="audience-{{ note.id }}" name="audience">
+          {% for key, name in audience_choices %}<option value="{{ key }}"{% if key == form.audience %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="note-field">
+        <label for="help-{{ note.id }}">Help topic (optional)</label>
+        <select id="help-{{ note.id }}" name="help_topic">
+          <option value="">None</option>
+          {% for key, title in help_topics.items() %}<option value="{{ key }}"{% if key == form.help_topic %} selected{% endif %}>{{ title }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="note-announce">
+      <input id="announce-{{ note.id }}" type="checkbox" name="announce" value="1"{% if form.announce %} checked{% endif %} aria-describedby="announce-help-{{ note.id }}">
+      <div>
+        <label for="announce-{{ note.id }}">Announce it on Home</label>
+        <p class="field-help" id="announce-help-{{ note.id }}">Shows a banner to the people who can see it until they close it, or for {{ announce_days }} days. Use it for big changes only.</p>
+      </div>
+    </div>
+    <div class="note-actions">
+      {% if note.status == 'draft' %}
+      <button class="button primary" type="submit" formaction="{{ url_for('whatsnew.publish', note_id=note.id) }}">{{ 'Publish and announce' if form.announce else 'Publish' }}</button>
+      <button class="button" type="submit">Save draft</button>
+      {% else %}
+      <button class="button primary" type="submit">Save changes</button>
+      {% endif %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.preview', note_id=note.id) }}">Preview</button>
+      <a class="button" href="{{ url_for('whatsnew.admin', tab=tab) }}#note-{{ note.id }}">Cancel</a>
+      <span class="note-actions-gap"></span>
+      {% if note.status == 'published' %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.unpublish', note_id=note.id) }}">Unpublish</button>
+      {% else %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.hide', note_id=note.id) }}">Hide</button>
+      <a class="button icon-button note-delete" href="{{ url_for('whatsnew.admin', confirm=note.id) }}#note-{{ note.id }}" aria-label="Delete this note" title="Delete">{{ icon('trash') }}</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% else %}
+  <div class="note-summary">
+    <div class="note-text">
+      <h3 class="note-title" id="note-{{ note.id }}-title">{{ note.title }}</h3>
+      {% for paragraph in note.body|paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      <p class="note-facts">Area: <strong>{{ areas.get(note.area, note.area) }}</strong> · Who sees it: <strong>{{ audience_name(note.audience) }}</strong> · Announce: <strong>{{ 'Yes' if note.announce else 'No' }}</strong>{% if note.help_topic %} · Help: <strong>{{ help_topics.get(note.help_topic, note.help_topic) }}</strong>{% endif %}</p>
+      {% if note.suggest == 'internal' and note.status == 'draft' %}<p class="field-help">The note's author marked this as behind the scenes. Most such notes are hidden rather than published.</p>{% endif %}
+    </div>
+    <div class="note-actions">
+      {% set quiet = note.suggest == 'internal' %}
+      {% if note.status == 'draft' %}
+      <form method="post" action="{{ url_for('whatsnew.publish', note_id=note.id) }}">{{ csrf_field(csrf_token()) }}<button class="button{{ '' if quiet else ' primary' }}" type="submit">{{ 'Publish and announce' if note.announce else 'Publish' }}</button></form>
+      <a class="button" href="{{ url_for('whatsnew.admin', edit=note.id) }}#note-{{ note.id }}">Edit</a>
+      <form method="post" action="{{ url_for('whatsnew.hide', note_id=note.id) }}">{{ csrf_field(csrf_token()) }}<button class="button{{ ' primary' if quiet }}" type="submit">Hide</button></form>
+      {% elif note.status == 'published' %}
+      <a class="button" href="{{ url_for('whatsnew.admin', edit=note.id) }}#note-{{ note.id }}">Edit</a>
+      {% if announcing %}<form method="post" action="{{ url_for('whatsnew.stop_announcing', note_id=note.id) }}">{{ csrf_field(csrf_token()) }}<button class="button" type="submit">Stop announcing</button></form>{% endif %}
+      <form method="post" action="{{ url_for('whatsnew.unpublish', note_id=note.id) }}">{{ csrf_field(csrf_token()) }}<button class="button" type="submit">Unpublish</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('whatsnew.to_drafts', note_id=note.id) }}">{{ csrf_field(csrf_token()) }}<button class="button" type="submit">Move to drafts</button></form>
+      <a class="button icon-button note-delete" href="{{ url_for('whatsnew.admin', confirm=note.id) }}#note-{{ note.id }}" aria-label="Delete this note" title="Delete">{{ icon('trash') }}</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if note.id == confirm_id %}
+  <form class="confirm-box" method="post" action="{{ url_for('whatsnew.delete', note_id=note.id) }}">
+    {{ csrf_field(csrf_token()) }}
+    <p role="alert">Delete this note for good? It will not come back, even though its file stays in the code.</p>
+    <div class="confirm-box-actions">
+      <a class="button" href="{{ url_for('whatsnew.admin', tab=tab) }}#note-{{ note.id }}">Keep it</a>
+      <button class="button danger" type="submit">Delete</button>
+    </div>
+  </form>
+  {% endif %}
+</article>
