@@ -6,12 +6,13 @@ what the step says, so the guide cannot drift from what the app enforces.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from tracker.formatting import fmt_plural
 
 # A route whose decorator names one permission but which checks another inside.
-INNER_PERMISSION_CHECKS: dict[str, str] = {"teams.create": "create_teams"}
+INNER_PERMISSION_CHECKS: dict[str, str] = {"teams.create": "create_teams", "feedback.admin_request": "manage_feedback"}
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,8 @@ class Step:
     owner_only: bool = False  # the route also needs the Owner role on the tracker
     must: str | None = None  # a warning shown beside the step
     shot: str | None = None  # the screenshot name, if any
+    points: tuple[tuple[str, str], ...] = ()  # a list after the text: (bold lead, rest of the line)
+    after: str | None = None  # a paragraph after the list
 
 
 @dataclass(frozen=True)
@@ -46,9 +49,76 @@ def words(label: str | None) -> dict[str, str]:
     return {"group": label.lower(), "groups": plural.lower(), "Group": label, "Groups": plural}
 
 
+def step_slug(step: Step) -> str:
+    """The step's bookmark on the Help page, made from its unfilled title so it does not change with the label."""
+    return "step-" + re.sub(r"[^a-z0-9]+", "-", step.title.replace("{", "").replace("}", "").lower()).strip("-")
+
+
 def fill(text: str, label: str | None) -> str:
     return text.format(**words(label))
 
+
+START_SECTION = Section(
+    key="start",
+    title="Getting started",
+    intro="This tab is for everyone, whatever your role: Home, finding help and sending feedback.",
+    steps=(
+        Step(
+            title="Find your trackers",
+            where="Home › Cards",
+            endpoints=("index",),
+            text=(
+                "Each card shows one tracker. The ring shows what is done against the plan; the tick is where the "
+                "plan says you should be by now. Beside it are the status and progress line, who is in charge and "
+                "the region pills. The timeline shows Start, Today, Target and Forecast. Three facts sit below it: "
+                "This week, Red risks and Last entry. The things to do fold away, with buttons for Editors and "
+                "Owners. Click the name to open the tracker's report."
+            ),
+            shot="start-home-cards",
+        ),
+        Step(
+            title="Switch to the list",
+            where="Home › List",
+            endpoints=(),
+            text=(
+                "The same trackers as a table: Status, Tracker, Progress, This week, Forecast, Red risks and Last "
+                "entry. Click a column heading to sort."
+            ),
+            shot="start-home-list",
+        ),
+        Step(
+            title="Narrow what you see",
+            where="Home, above the cards",
+            endpoints=(),
+            text=(
+                "The chips are Red, Amber, Green, Not set, Behind target, Weekly update not written and Status "
+                "disagrees with forecast. A chip shows only when a tracker matches. Search, Business line, Region "
+                "and Sort sit beside them. All of them work in both views."
+            ),
+            shot="start-home-tools",
+        ),
+        Step(
+            title="Open a tracker",
+            where="A tracker's tabs",
+            endpoints=(),
+            text=(
+                "The tabs you see depend on your role on that tracker. Click the ⓘ next to Your role to see what "
+                "it allows. The Help with this page link on every screen opens the step for that screen."
+            ),
+        ),
+        Step(
+            title="Send feedback",
+            where="Feedback, at the top of the page",
+            endpoints=("feedback.send", "feedback.sent", "feedback.mine", "feedback.mine_request"),
+            text=(
+                "Report a problem or share an idea. Follow your requests and the replies under My feedback, which "
+                "appears in the sidebar once you have sent something. If you cannot see Feedback, your "
+                "administrator has switched it off. Earlier requests stay under My feedback."
+            ),
+            shot="start-feedback",
+        ),
+    ),
+)
 
 ROLE_SECTIONS: tuple[Section, Section, Section] = (
     Section(
@@ -65,10 +135,17 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                 where="Home › New tracker",
                 endpoints=("trackers.new",),
                 permission="create_trackers",
-                text=(
-                    "Five short steps: Details (its name and what it counts), Who sees it (the regions decide who "
-                    "can see it), Weeks (the weeks it covers), Forecast (optional), then Review. Nothing is saved "
-                    "until you press Create tracker. If you do not see New tracker, ask an administrator."
+                text="Five short steps:",
+                points=(
+                    ("Details", "its name and what it counts."),
+                    ("Who sees it", "the regions decide who can see it."),
+                    ("Weeks", "the weeks it covers."),
+                    ("Forecast", "optional."),
+                    ("Review", "check everything before you save."),
+                ),
+                after=(
+                    "Nothing is saved until you press Create tracker. If you do not see New tracker, ask an "
+                    "administrator."
                 ),
                 shot="owner-new-tracker",
             ),
@@ -104,9 +181,16 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
             Step(
                 title="Set up the report email",
                 where="Email tab",
-                endpoints=("mail.settings",),
+                endpoints=("mail.settings", "mail.preview"),
                 text="Choose who receives the weekly report, preview it and send a test.",
                 shot="owner-email",
+            ),
+            Step(
+                title="Change the tracker's settings",
+                where="Settings tab",
+                endpoints=("trackers.settings",),
+                text="Set when the report is sent and which team owns the tracker. Archive it here when it is done.",
+                shot="owner-settings",
             ),
         ),
     ),
@@ -122,7 +206,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
             Step(
                 title="Record what was completed",
                 where="Entries tab",
-                endpoints=("entries.new_entry",),
+                endpoints=("entries.new_entry", "entries.list_entries", "entries.edit_entry"),
                 text=(
                     "Choose the {group}, the date and the quantity, then record it. The {group} and date stay "
                     "filled in, so the next entry is quick. The note is optional and does not appear on the report."
@@ -133,7 +217,7 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
             Step(
                 title="Update each {group}",
                 where="{Groups} tab",
-                endpoints=("trackers.edit_group", "trackers.set_group_status"),
+                endpoints=("trackers.edit_group", "trackers.set_group_status", "trackers.groups"),
                 text=(
                     "Set each {group}'s status, planned date, ready figure and comment. "
                     "You can also do this from the {groups} list on the report."
@@ -143,14 +227,14 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
             Step(
                 title="Write the weekly update",
                 where="Weekly update tab",
-                endpoints=("entries.inputs",),
+                endpoints=("entries.inputs", "entries.calendar_reminder_history"),
                 text="A short commentary for the report. You can set a calendar reminder here so you do not forget.",
                 shot="editor-update",
             ),
             Step(
                 title="Keep the risks current",
                 where="Risks tab",
-                endpoints=("entries.risks",),
+                endpoints=("entries.risks", "entries.new_risk", "entries.edit_risk"),
                 text="Add anything that could stop the work finishing on time. Closed risks drop off the report.",
                 shot="editor-risks",
             ),
@@ -203,7 +287,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Approve and manage people",
                 where="Administration › Users",
-                endpoints=("admin.users",),
+                endpoints=("admin.users", "admin.new_user", "admin.password", "admin.access"),
                 permission="manage_users",
                 text="Approve people who asked for access, add accounts, reset passwords and switch accounts off.",
                 shot="admin-users",
@@ -211,7 +295,16 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Arrange teams",
                 where="Administration › Teams",
-                endpoints=("teams.index",),
+                endpoints=(
+                    "teams.index",
+                    "teams.view",
+                    "teams.structure",
+                    "teams.person",
+                    "teams.sits",
+                    "teams.add_below",
+                    "teams.move_trackers",
+                    "teams.parents",
+                ),
                 permission="manage_teams",
                 text=(
                     "Put people in teams and choose where each team sits. A team's trackers and roles decide what "
@@ -249,7 +342,17 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Keep the lists current",
                 where="Administration › Regions & business lines",
-                endpoints=("lists.regions",),
+                endpoints=(
+                    "lists.regions",
+                    "lists.business_lines",
+                    "lists.locations",
+                    "lists.new_region",
+                    "lists.edit_region",
+                    "lists.new_business_line",
+                    "lists.edit_business_line",
+                    "lists.new_location",
+                    "lists.edit_location",
+                ),
                 permission="manage_lists",
                 text=("Keep the regions, locations and business lines that trackers are labelled with up to date."),
                 shot="admin-lists",
@@ -272,7 +375,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Import a workbook",
                 where="Import workbook",
-                endpoints=("importer.upload",),
+                endpoints=("importer.upload", "importer.preview"),
                 permission="import_workbooks",
                 text=(
                     "Create a tracker from the Excel workbook. A reconciliation check shows whether the figures match."
@@ -297,7 +400,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=(),
                 permission="view_all_trackers",
                 text="You are a Viewer on every tracker, so all of them appear on Home.",
-                shot="admin-all-trackers",
+                shot="start-home-cards",
             ),
         ),
     ),
@@ -325,7 +428,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Feedback",
                 where="Administration › Feedback",
-                endpoints=("feedback.admin_index",),
+                endpoints=("feedback.admin_index", "feedback.admin_request"),
                 permission="manage_feedback",
                 text="Read what people send through Feedback on this page, set its status and reply.",
                 shot="admin-feedback",
@@ -340,7 +443,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
             Step(
                 title="Permission sets",
                 where="Administration › Permission sets",
-                endpoints=("permsets.index",),
+                endpoints=("permsets.index", "permsets.view", "permsets.new"),
                 admin_only=True,
                 text="Group permissions into sets and give them to people or teams.",
                 shot="admin-permsets",
@@ -361,6 +464,13 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 text="Administrators can do everything, so give this sparingly.",
                 shot="admin-make-admin",
             ),
+            Step(
+                title="Delete someone",
+                where="Administration › Users",
+                endpoints=("admin.delete",),
+                admin_only=True,
+                text="Remove an account for good. The app asks you to confirm first.",
+            ),
         ),
     ),
 )
@@ -380,3 +490,35 @@ STUCK: tuple[tuple[str, str], ...] = (
     ),
     ("I do not know what my role allows.", "Click the ⓘ next to Your role at the top of the tracker."),
 )
+
+TAB_SECTIONS: tuple[Section, ...] = (START_SECTION, *ROLE_SECTIONS)
+
+TAB_BLURBS = {
+    "start": "Home, help and feedback",
+    "owner": "Sets the tracker up",
+    "editor": "Fills it in each week",
+    "viewer": "Reads the report",
+}
+
+# Routes that need no "Help with this page" link, each with the reason.
+NO_HELP_LINK: dict[str, str] = {
+    "static": "static files, not a screen",
+    "healthz": "a health check for the server, not a screen",
+    "guide.index": "the Help page itself",
+    "guide.quick_start": "a PDF download",
+    "trackers.role_guide": "the role pop-up is itself help",
+    "trackers.view": "redirects to the report",
+    "auth.login": "a signed-out screen",
+    "auth.pending": "a signed-out screen",
+    "auth.declined": "a signed-out screen",
+    "entries.entries_csv": "a file download",
+    "entries.calendar_reminder_ics": "a file download",
+    "report.chart_data": "data for a chart, not a screen",
+    "report.chart_image": "an image, not a screen",
+    "feedback.file": "a file download",
+    "importer.template": "a file download",
+    "entries.calendar_reminder_history_panel": "a pop-up panel on the Weekly update tab",
+    "feedback.admin_panel": "a side panel on the Feedback list",
+    "feedback.mine_panel": "a side panel on My feedback",
+    "permsets.panel": "a pop-up panel on the Permission sets list",
+}
