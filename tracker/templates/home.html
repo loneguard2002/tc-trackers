@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import bar, icon, labels_text, rag_dot, rag_tone %}
+{% from "macros.html" import bar, csrf_field, icon, labels_text, rag_dot, rag_tone %}
 {% from "lists/_table.html" import search_box, sort_header, clear_filters %}
 {% block head_extra %}
   <script src="{{ url_for('static', filename='home.js', v=app_version) }}" defer></script>
@@ -132,6 +132,17 @@
 {%- endmacro %}
 
 {% block content %}
+{% if whats_new_banner %}
+<div class="announce-banner" role="region" aria-label="Announcement">
+  {{ icon('megaphone') }}
+  <p><strong>New: {{ whats_new_banner.title }}.</strong></p>
+  <a class="announce-link" href="{{ url_for('whatsnew.index') }}">See what changed ›</a>
+  <form method="post" action="{{ url_for('whatsnew.close_banner') }}">
+    {{ csrf_field(csrf_token()) }}
+    <button class="icon-button" type="submit" aria-label="Close this announcement" title="Close">{{ icon('close') }}</button>
+  </form>
+</div>
+{% endif %}
 <div class="home-head">
   <div>
     <h1>Trackers</h1>
