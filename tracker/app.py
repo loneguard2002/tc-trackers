@@ -274,6 +274,18 @@ def _register_cli(app: Flask) -> None:
         db.commit()
         click.echo(f"Reset the password for {email}.")
 
+    @app.cli.command("load-changes")
+    def load_changes_command() -> None:
+        """Load new change notes from changes/ as drafts for Admin › What's new."""
+        from .whatsnew import loader
+
+        with app.app_context():
+            result = loader.load_changes(get_session())
+        count = len(result.added)
+        click.echo(f"Loaded {count} change note{'' if count == 1 else 's'}.")
+        for name, problem in result.failed:
+            click.echo(f"{name}: {problem}")
+
     @app.cli.command("run-scheduler")
     @click.option(
         "--interval", default=60, show_default=True, type=click.IntRange(min=1), help="Seconds between cycles."
