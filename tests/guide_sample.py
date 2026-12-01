@@ -1,7 +1,8 @@
 """Fictional sample data for the guide's screenshots, and the screenshots taken of it.
 
-Every name here is made up: a cabling tracker counted by site, and five sample people at example.com. Nothing real
-ever appears in a picture.
+Every name here is made up: a cabling tracker counted by site, sample people at example.com (one of them waiting for
+approval), two teams, a permission set, a region grant, two feedback requests, some activity and example email
+server settings. Nothing real ever appears in a picture.
 """
 
 from __future__ import annotations
@@ -13,13 +14,24 @@ from conftest import hashed_test_password
 from sqlalchemy.orm import Session
 
 from tracker.models import (
+    AppSetting,
+    AuditLog,
     BusinessLine,
     CompletionEntry,
+    FeedbackMessage,
+    FeedbackRequest,
     Group,
+    PermissionSet,
+    PermissionSetHolder,
+    PermissionSetPermission,
     Recipient,
     Region,
+    RegionGrant,
     ReportInput,
     Risk,
+    Team,
+    TeamMember,
+    TeamParent,
     Tracker,
     TrackerRegion,
     TrackerRole,
@@ -51,6 +63,15 @@ WEEKLY_COMPLETIONS = {
 }
 # The week in progress: (day, site, quantity).
 THIS_WEEK = ((date(2026, 10, 12), 0, 8), (date(2026, 10, 13), 1, 7))
+CREATED_AT = datetime(2026, 9, 1, 9, 0, tzinfo=timezone.utc)  # when the sample trackers were set up
+# Example email server settings for the Email settings picture: made-up values only, never a real server.
+SMTP_SETTINGS = {
+    "smtp_host": "smtp.example.com",
+    "smtp_port": "587",
+    "smtp_auth": "plain",
+    "smtp_user": "tracker@example.com",
+    "smtp_from": "tracker@example.com",
+}
 
 
 @dataclass(frozen=True)
@@ -62,13 +83,25 @@ class Sample:
     tracker: Tracker
     empty_tracker: Tracker
     site: Group  # the North building, for screens about one site
+    region: Region  # EMEA, for the region's Access page
+
+    def path_values(self) -> dict[str, int]:
+        """The values a ``Shot.path`` may name."""
+        return {
+            "tracker": self.tracker.id,
+            "empty": self.empty_tracker.id,
+            "site": self.site.id,
+            "region": self.region.id,
+            "editor": self.editor.id,
+        }
 
 
 @dataclass(frozen=True)
 class Shot:
     user: str  # the Sample person who opens the screen
-    path: str  # may contain {tracker}, {empty} and {site}
+    path: str  # may contain the names in Sample.path_values: {tracker}, {empty}, {site}, {region} and {editor}
     selector: str  # the part of the screen the picture shows
+    until: str | None = None  # when set, the picture runs from the top of ``selector`` to the bottom of this
 
 
 SHOTS: dict[str, Shot] = {
@@ -85,16 +118,38 @@ SHOTS: dict[str, Shot] = {
     "editor-risks": Shot("editor", "/trackers/{tracker}/risks", "section[aria-labelledby=section-register]"),
     "viewer-glance": Shot("viewer", "/trackers/{tracker}/report?view=new", ".report-glance"),
     "viewer-downloads": Shot("viewer", "/trackers/{tracker}/report?view=new", "form.report-week"),
+    "admin-users": Shot("admin", "/admin/users", "#main-content > .settings"),
+    "admin-teams": Shot("admin", "/admin/teams?view=new", ".teams-simple-layout"),
+    "admin-new-team": Shot("admin", "/admin/teams?view=new&new=1", ".structure-card"),
+    # Sign-in blocks are timed by the database clock, which the frozen time cannot hold still, so the picture shows
+    # the page with nobody blocked.
+    "admin-sign-in": Shot(
+        "admin", "/admin/sign-in-protection", ".sign-in-summary", "section[aria-labelledby=section-recent]"
+    ),
+    "admin-lists": Shot("admin", "/admin/regions", ".list-page"),
+    "admin-import": Shot("admin", "/import", "#main-content > .settings"),
+    "admin-archive": Shot("admin", "/trackers/{tracker}/settings", "#archive"),
+    # The Viewer reaches every sample tracker (through the region), so Home reads as it does with See every tracker.
+    "admin-all-trackers": Shot("viewer", "/", ".home-head", ".tracker-cards"),
+    # The mail server part only: the rest of the page holds addresses the sample does not set.
+    "admin-smtp": Shot(
+        "admin", "/admin/smtp", "section[aria-labelledby=section-server]", "section[aria-labelledby=section-auth]"
+    ),
+    "admin-activity": Shot("admin", "/admin/activity/overview", ".act-overview", "#heatmap"),
+    "admin-feedback": Shot("admin", "/admin/feedback", "#main-content > .settings"),
+    "admin-permsets": Shot("admin", "/admin/permission-sets", ".perm-cards"),
+    "admin-region-access": Shot("admin", "/admin/regions/{region}/access", ".list-page"),
+    "admin-make-admin": Shot("admin", "/admin/users/{editor}/access", ".access-person"),
 }
 
 
-def _person(db: Session, name: str, is_admin: bool = False) -> User:
+def _person(db: Session, name: str, is_admin: bool = False, status: str = "active") -> User:
     user = User(
         email=f"{name.lower().replace(' ', '.')}@example.com",
         full_name=name,
         password_hash=hashed_test_password(),
         auth_source="local",
-        status="active",
+        status=status,
         is_admin=is_admin,
     )
     db.add(user)
@@ -113,6 +168,7 @@ def _tracker(db: Session, name: str, lead: User, line: BusinessLine, region: Reg
         target_completion=LAST_WEEK,
         lead_user_id=lead.id,
         business_line_id=line.id,
+        created_at=CREATED_AT,
     )
     db.add(tracker)
     db.flush()
@@ -174,6 +230,7 @@ def build_sample(db: Session) -> Sample:
                 week_ending=day + timedelta(days=(4 - day.weekday()) % 7),
                 quantity=quantity,
                 created_by=editor.id,
+                created_at=datetime(day.year, day.month, day.day, 10, tzinfo=timezone.utc),
             )
         )
 
@@ -220,5 +277,114 @@ def build_sample(db: Session) -> Sample:
             )
         )
     db.add(Recipient(tracker_id=tracker.id, email=viewer.email, name=viewer.full_name))
+    _administration(db, owner, editor, viewer, admin, tracker, region, entries)
     db.commit()
-    return Sample(owner, editor, viewer, admin, tracker, empty, sites[0])
+    return Sample(owner, editor, viewer, admin, tracker, empty, sites[0], region)
+
+
+def _at(day: date, hour: int) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, tzinfo=timezone.utc)
+
+
+def _administration(
+    db: Session,
+    owner: User,
+    editor: User,
+    viewer: User,
+    admin: User,
+    tracker: Tracker,
+    region: Region,
+    entries: list[tuple[date, int, int]],
+) -> None:
+    """What the administrator pictures need: a person waiting for approval, more regions, teams, permission sets, a
+    region grant, feedback, activity and example email settings."""
+    applicant = _person(db, "Sample Applicant", status="pending")
+    applicant.auth_source, applicant.password_hash, applicant.sso_subject = "sso", None, "sample-applicant"
+    db.add_all([Region(code="AMER", name="Americas", colour=2), Region(code="APAC", name="Asia Pacific", colour=3)])
+    services = Team(name="Building services", description="Runs the office buildings.", region_id=region.id)
+    crew = Team(name="Cabling crew", description="Fits the network outlets.", region_id=region.id)
+    db.add_all([services, crew])
+    db.flush()
+    db.add(TeamParent(team_id=crew.id, parent_id=services.id, is_main=True))
+    db.add_all(
+        [
+            TeamMember(team_id=services.id, user_id=owner.id, role="owner"),
+            TeamMember(team_id=crew.id, user_id=editor.id, role="editor"),
+        ]
+    )
+    tracker.team_id = services.id
+    db.add(RegionGrant(region_id=region.id, user_id=viewer.id, role="viewer"))
+
+    managers = PermissionSet(name="Team managers", description="Arrange teams and create new ones.")
+    db.add(managers)
+    db.flush()
+    db.add_all(PermissionSetPermission(set_id=managers.id, permission=p) for p in ("manage_teams", "create_teams"))
+    db.add(PermissionSetHolder(set_id=managers.id, user_id=owner.id))
+
+    for kind, summary, details, sender, status, sent in (
+        (
+            "idea",
+            "Show the forecast on the Entries tab",
+            "It would help to see the forecast while recording.",
+            editor,
+            "new",
+            datetime(2026, 10, 13, 11, 20, tzinfo=timezone.utc),
+        ),
+        (
+            "problem",
+            "The weekly email arrived twice",
+            "Two copies came on Friday evening.",
+            viewer,
+            "under_review",
+            datetime(2026, 10, 9, 18, 5, tzinfo=timezone.utc),
+        ),
+    ):
+        request = FeedbackRequest(
+            kind=kind,
+            summary=summary,
+            details=details,
+            status=status,
+            sender_id=sender.id,
+            page_title="Office cabling refresh",
+            created_at=sent,
+            last_activity_at=sent,
+        )
+        db.add(request)
+        db.flush()
+        db.add(
+            FeedbackMessage(
+                request_id=request.id, author_id=sender.id, role="sender", kind="message", body=details, created_at=sent
+            )
+        )
+
+    db.add_all(AppSetting(key=key, value=value) for key, value in SMTP_SETTINGS.items())
+
+    # Activity: sign-ins on working days, the Editor's entries and weekly updates, and the setting up.
+    log = [
+        (admin, "tracker_created", "tracker", CREATED_AT),
+        (owner, "group_created", "group", CREATED_AT + timedelta(hours=1)),
+        (owner, "targets_updated", "week", CREATED_AT + timedelta(hours=2)),
+        (owner, "role_set", "tracker_role", CREATED_AT + timedelta(hours=3)),
+        (editor, "risk_created", "risk", _at(date(2026, 10, 5), 14)),
+    ]
+    log += [(editor, "entry_created", "completion_entry", _at(day, 10)) for day, _index, _quantity in entries]
+    log += [(editor, "inputs_saved", "report_input", _at(ending, 15)) for ending in WEEKLY_COMPLETIONS]
+    day = CREATED_AT.date()
+    while day < FROZEN_AT.date():
+        if day.weekday() < 5:
+            log += [(person, "login", "user", _at(day, 8 + n)) for n, person in enumerate((editor, owner, viewer))]
+            if day.weekday() == 0:
+                log.append((admin, "login", "user", _at(day, 7)))
+        day += timedelta(days=1)
+    for person, action, entity, at in log:
+        db.add(
+            AuditLog(
+                at=at,
+                user_id=person.id,
+                tracker_id=None if action == "login" else tracker.id,
+                action=action,
+                entity=entity,
+                entity_id=at.date().isoformat() if action == "inputs_saved" else None,
+                target_user_id=person.id if action == "login" else None,
+            )
+        )
