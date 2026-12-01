@@ -119,6 +119,19 @@ def test_every_step_has_a_picture():
     assert [step.title for step in _all_steps() if not step.shot] == []
 
 
+# Page background kept round every picture, so a part whose text starts at its own edge (a heading on the page itself
+# rather than inside a card) does not touch the picture's frame.
+MARGIN = 16
+
+
+def _with_margin(box: dict, page_width: float, page_height: float) -> dict:
+    """``box`` grown by MARGIN on every side, kept inside the page."""
+    left, top = max(0, box["x"] - MARGIN), max(0, box["y"] - MARGIN)
+    right = min(page_width, box["x"] + box["width"] + MARGIN)
+    bottom = min(page_height, box["y"] + box["height"] + MARGIN)
+    return {"x": left, "y": top, "width": right - left, "height": bottom - top}
+
+
 def _span(top: dict, bottom: dict) -> dict:
     """The box from the top of ``top`` to the bottom of ``bottom``, as wide as both."""
     left = min(top["x"], bottom["x"])
@@ -173,11 +186,12 @@ def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
             if page.locator(".chart-host").count():
                 page.wait_for_selector(".chart-host :is(svg, canvas)")
                 page.wait_for_timeout(CHART_SETTLE_MS)
+            box = page.locator(shot.selector).bounding_box()
             if shot.until:
-                clip = _span(page.locator(shot.selector).bounding_box(), page.locator(shot.until).bounding_box())
-                actual = page.screenshot(clip=clip, animations="disabled", caret="hide")
-            else:
-                actual = page.locator(shot.selector).screenshot(animations="disabled", caret="hide")
+                box = _span(box, page.locator(shot.until).bounding_box())
+            size = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
+            clip = _with_margin(box, *size)
+            actual = page.screenshot(clip=clip, animations="disabled", caret="hide")
         finally:
             context.close()
     target = SHOT_DIR / f"{name}.png"
@@ -187,3 +201,19 @@ def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
         return
     if not target.is_file() or not same_layout(target.read_bytes(), actual):
         pytest.fail(OUT_OF_DATE, pytrace=False)
+
+
+def test_pictures_keep_a_margin_inside_the_page():
+    assert _with_margin({"x": 100, "y": 50, "width": 300, "height": 200}, 1440, 2000) == {
+        "x": 84,
+        "y": 34,
+        "width": 332,
+        "height": 232,
+    }
+    # At the page's edges the margin stops at the edge.
+    assert _with_margin({"x": 4, "y": 0, "width": 1430, "height": 100}, 1440, 100) == {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 100,
+    }
