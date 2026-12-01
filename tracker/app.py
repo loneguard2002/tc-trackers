@@ -32,7 +32,7 @@ from .feedback import service as feedback_service
 from .feedback import settings as feedback_settings
 from .formatting import register_filters
 from .guide import bp as guide_bp
-from .guide.links import help_link
+from .guide.links import help_link, help_topic_url
 from .importer import bp as importer_bp
 from .lists import bp as lists_bp
 from .lists.region_colours import region_colour
@@ -162,6 +162,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     # What each tracker role can do (trackers/_role_guide.html), from one list of rows.
     app.jinja_env.globals["role_guide_rows"] = role_guide_rows
     app.jinja_env.globals["role_guide_notes"] = ROLE_NOTES
+    app.jinja_env.globals["help_topic_url"] = help_topic_url  # a What's new entry's link into Help
     app.jinja_env.globals["help_link"] = help_link  # the top bar's "Help with this page" link
     app.jinja_env.globals["region_colour"] = region_colour  # a region code's colour, 1 to 8
     if app.config.get("TESTING"):

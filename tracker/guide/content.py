@@ -117,6 +117,16 @@ START_SECTION = Section(
             ),
             shot="start-feedback",
         ),
+        Step(
+            title="See what is new",
+            where="What's new in the menu",
+            endpoints=("whatsnew.index",),
+            text=(
+                "The page lists the changes that affect you, newest first. The number beside What's new counts the "
+                "changes since your last visit. A big change also shows once as a banner on Home."
+            ),
+            shot="start-whats-new",
+        ),
     ),
 )
 

@@ -7,7 +7,7 @@ from flask import url_for
 from ..auth.roles import ROLE_ORDER, tracker_roles
 from ..db import get_session
 from ..models import Tracker, User
-from .content import ROLE_SECTIONS, START_SECTION, step_slug
+from .content import ADMIN_SECTIONS, ROLE_SECTIONS, START_SECTION, TAB_SECTIONS, step_slug
 from .views import open_section, visible_admin_sections
 
 
@@ -41,3 +41,18 @@ def help_link(endpoint: str | None, user: User | None, tracker: Tracker | None, 
     # No step names the screen: the top of the Help page, on the tab it would open anyway.
     tab = open_section(tracker_roles(get_session(), user), role if tracker is not None else None, None)
     return url_for("guide.index", section=tab, **extra)
+
+
+def help_topic_url(topic: str) -> str:
+    """The Help page address for a What's new topic: a section key or a step bookmark.
+
+    A tab section opens on its tab; an administrator section or step needs no tab. A tab step opens on its own tab.
+    """
+    if any(section.key == topic for section in ADMIN_SECTIONS):
+        return url_for("guide.index", _anchor=f"guide-{topic}")
+    if any(section.key == topic for section in TAB_SECTIONS):
+        return url_for("guide.index", section=topic, _anchor=f"guide-{topic}")
+    for section in TAB_SECTIONS:
+        if any(step_slug(step) == topic for step in section.steps):
+            return url_for("guide.index", section=section.key, _anchor=topic)
+    return url_for("guide.index", _anchor=topic)
