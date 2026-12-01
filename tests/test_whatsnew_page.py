@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -116,3 +117,27 @@ def test_the_menu_link_is_there_for_everyone(client, reader):
 
 def test_signed_out_goes_to_sign_in(client):
     assert client.get(URL).status_code == 302
+
+
+def test_filter_and_older_keep_the_new_section_for_the_visit(client, db, reader):
+    reader.whats_new_seen_at = NOW - timedelta(days=2)
+    db.commit()
+    _note(db, "fresh-teams", published_at=NOW - timedelta(hours=1), area="teams")
+    _note(db, "ancient", published_at=NOW - timedelta(days=800))
+    first = client.get(URL).get_data(as_text=True)
+    since = re.search(r'<input type="hidden" name="since" value="([^"]+)">', first).group(1)
+    filtered = text_of(client.get(URL, query_string={"area": "teams", "since": since}))
+    assert "New since your last visit" in filtered
+    assert "fresh-teams" in filtered
+    older_link = html.unescape(re.search(r'href="([^"]*all=1[^"]*)"', first).group(1))
+    assert "since=" in older_link
+    assert "New since your last visit" in text_of(client.get(older_link))
+
+
+def test_a_since_in_the_future_or_garbled_is_ignored(client, db, reader):
+    reader.whats_new_seen_at = NOW - timedelta(days=2)
+    db.commit()
+    _note(db, "fresh", published_at=NOW - timedelta(hours=1))
+    future = (NOW + timedelta(days=5)).isoformat()
+    assert "New since your last visit" in text_of(client.get(URL, query_string={"since": future}))
+    assert client.get(URL, query_string={"since": "yesterday"}).status_code == 200

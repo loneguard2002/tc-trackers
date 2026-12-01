@@ -65,8 +65,11 @@ def seen_since(user: User) -> datetime:
 
 
 def unread_count(session: Session, user: User) -> int:
+    notes = visible_published(session, user)  # first: with nothing published, nothing about the person is read
+    if not notes:
+        return 0
     since = seen_since(user)
-    return sum(1 for note in visible_published(session, user) if note.published_at > since)
+    return sum(1 for note in notes if note.published_at > since)
 
 
 def drafts_count(session: Session) -> int:

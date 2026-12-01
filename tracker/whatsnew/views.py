@@ -273,6 +273,20 @@ def _months_back(now: datetime, months: int) -> datetime:
     return datetime(index // 12, index % 12 + 1, 1, tzinfo=timezone.utc)
 
 
+def _visit_start(value: str | None, now: datetime) -> datetime | None:
+    """The ``since`` the page carried from its first load in this visit (filters and Show older keep the New
+    section); ``None`` when missing, garbled or in the future."""
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return None if moment > now else moment
+
+
 @bp.get("/whats-new")
 @login_required
 def index():
@@ -283,7 +297,7 @@ def index():
     if area not in AREAS:
         area = None
     show_all = request.args.get("all") == "1"
-    since = service.seen_since(person)
+    since = _visit_start(request.args.get("since"), now) or service.seen_since(person)
     notes = service.visible_published(db, person, area=area)
     cutoff = _months_back(now, RECENT_MONTHS)
     older_hidden = not show_all and any(note.published_at < cutoff for note in notes)
@@ -310,6 +324,7 @@ def index():
         show_all=show_all,
         area=area,
         areas=AREAS,
+        since=since.isoformat(),
     )
 
 
