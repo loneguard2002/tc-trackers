@@ -206,6 +206,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("admin.users",),
                 permission="manage_users",
                 text="Approve people who asked for access, add accounts, reset passwords and switch accounts off.",
+                shot="admin-users",
             ),
             Step(
                 title="Arrange teams",
@@ -216,6 +217,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                     "Put people in teams and choose where each team sits. A team's trackers and roles decide what "
                     "its members can open."
                 ),
+                shot="admin-teams",
             ),
             Step(
                 title="Create teams",
@@ -227,6 +229,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                     "Add a new team. Creating teams is a separate permission, and opening the Teams pages needs "
                     "Manage teams as well."
                 ),
+                shot="admin-new-team",
             ),
             Step(
                 title="Unblock sign-ins",
@@ -234,6 +237,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("admin.sign_in_protection",),
                 permission="manage_sign_in_protection",
                 text="See accounts and addresses blocked after repeated failed sign-ins, and unblock them.",
+                shot="admin-sign-in",
             ),
         ),
     ),
@@ -248,6 +252,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("lists.regions",),
                 permission="manage_lists",
                 text=("Keep the regions, locations and business lines that trackers are labelled with up to date."),
+                shot="admin-lists",
             ),
         ),
     ),
@@ -262,6 +267,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("trackers.new",),
                 permission="create_trackers",
                 text="Start a tracker in any team or in none. The Owner section above takes you through it.",
+                shot="owner-new-tracker",
             ),
             Step(
                 title="Import a workbook",
@@ -271,6 +277,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 text=(
                     "Create a tracker from the Excel workbook. A reconciliation check shows whether the figures match."
                 ),
+                shot="admin-import",
             ),
             Step(
                 title="Archive a tracker",
@@ -282,6 +289,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                     "Archive a finished tracker you are Owner of, from its Settings tab. "
                     "Nobody can change it afterwards."
                 ),
+                shot="admin-archive",
             ),
             Step(
                 title="See every tracker",
@@ -289,6 +297,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=(),
                 permission="view_all_trackers",
                 text="You are a Viewer on every tracker, so all of them appear on Home.",
+                shot="admin-all-trackers",
             ),
         ),
     ),
@@ -303,6 +312,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("admin.smtp",),
                 permission="manage_email_settings",
                 text="The server the app sends email through. Send a test after any change.",
+                shot="admin-smtp",
             ),
             Step(
                 title="Activity",
@@ -310,6 +320,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("activity.overview", "activity.index"),
                 permission="view_activity",
                 text="Who did what, and when: an overview by day, and the full log.",
+                shot="admin-activity",
             ),
             Step(
                 title="Feedback",
@@ -317,6 +328,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("feedback.admin_index",),
                 permission="manage_feedback",
                 text="Read what people send through Feedback on this page, set its status and reply.",
+                shot="admin-feedback",
             ),
         ),
     ),
@@ -331,6 +343,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("permsets.index",),
                 admin_only=True,
                 text="Group permissions into sets and give them to people or teams.",
+                shot="admin-permsets",
             ),
             Step(
                 title="Region access",
@@ -338,6 +351,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("lists.region_access",),
                 admin_only=True,
                 text="Give people access to every tracker in a region.",
+                shot="admin-region-access",
             ),
             Step(
                 title="Make someone an administrator",
@@ -345,6 +359,7 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 endpoints=("admin.set_admin",),
                 admin_only=True,
                 text="Administrators can do everything, so give this sparingly.",
+                shot="admin-make-admin",
             ),
         ),
     ),

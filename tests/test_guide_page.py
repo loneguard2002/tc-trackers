@@ -122,6 +122,27 @@ def test_steps_show_their_screenshot(client, logged_in_user):
     assert 'class="guide-shot"' in tag and 'loading="lazy"' in tag
 
 
+def test_admin_pictures_follow_permissions(client, db, user_factory, give_set):
+    from conftest import sign_in
+
+    user = user_factory()
+    give_set(["manage_teams"], user=user)
+    sign_in(client, user)
+    html = client.get("/help").get_data(as_text=True)
+    assert 'src="/static/guide/admin-teams.png"' in html
+    assert 'alt="Screenshot: Arrange teams"' in html
+    assert "admin-users.png" not in html and "admin-smtp.png" not in html
+
+    admin = user_factory(is_admin=True)
+    sign_in(client, admin)
+    assert 'src="/static/guide/admin-permsets.png"' in client.get("/help").get_data(as_text=True)
+
+
+def test_no_admin_pictures_without_permissions(client, logged_in_user):
+    html = client.get("/help").get_data(as_text=True)
+    assert "/static/guide/admin-" not in html
+
+
 def test_stuck_list_is_always_shown(client, logged_in_user):
     html = client.get("/help").get_data(as_text=True)
     assert "Stuck?" in html and "The Entries tab has no form." in html

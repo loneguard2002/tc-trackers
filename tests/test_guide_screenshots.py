@@ -107,11 +107,23 @@ def _all_steps():
 
 
 def test_every_shot_is_used_and_exists():
-    used = [step.shot for step in _all_steps() if step.shot]
-    assert len(used) == len(set(used)), "a screenshot is used by two steps"
-    assert set(used) == set(SHOTS)
+    # A picture may serve more than one step (Create trackers shows the Owner's New tracker screen), but every picture
+    # taken is used, and every step's picture is one that is taken.
+    used = {step.shot for step in _all_steps() if step.shot}
+    assert used == set(SHOTS)
     missing = [name for name in SHOTS if not (SHOT_DIR / f"{name}.png").is_file()]
     assert not missing, f"no picture for {missing}"
+
+
+def test_every_step_has_a_picture():
+    assert [step.title for step in _all_steps() if not step.shot] == []
+
+
+def _span(top: dict, bottom: dict) -> dict:
+    """The box from the top of ``top`` to the bottom of ``bottom``, as wide as both."""
+    left = min(top["x"], bottom["x"])
+    right = max(top["x"] + top["width"], bottom["x"] + bottom["width"])
+    return {"x": left, "y": top["y"], "width": right - left, "height": bottom["y"] + bottom["height"] - top["y"]}
 
 
 @pytest.fixture
@@ -151,7 +163,7 @@ def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
         try:
             page = context.new_page()
             browser_sign_in(page, live_server, getattr(sample, shot.user))
-            path = shot.path.format(tracker=sample.tracker.id, empty=sample.empty_tracker.id, site=sample.site.id)
+            path = shot.path.format(**sample.path_values())
             page.goto(f"{live_server}{path}")
             page.wait_for_load_state("networkidle")
             # As tall as the page, so a bar that sticks to the bottom of the window (Save targets, for one) sits at the
@@ -161,7 +173,11 @@ def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
             if page.locator(".chart-host").count():
                 page.wait_for_selector(".chart-host :is(svg, canvas)")
                 page.wait_for_timeout(CHART_SETTLE_MS)
-            actual = page.locator(shot.selector).screenshot(animations="disabled", caret="hide")
+            if shot.until:
+                clip = _span(page.locator(shot.selector).bounding_box(), page.locator(shot.until).bounding_box())
+                actual = page.screenshot(clip=clip, animations="disabled", caret="hide")
+            else:
+                actual = page.locator(shot.selector).screenshot(animations="disabled", caret="hide")
         finally:
             context.close()
     target = SHOT_DIR / f"{name}.png"
