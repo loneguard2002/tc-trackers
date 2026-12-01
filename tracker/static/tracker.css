@@ -2527,7 +2527,7 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .note-facts strong { color: var(--text); }
 .note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .note-actions form { display: contents; }
-.note-actions .button, .note-actions button { min-height: 44px; }
+.note-actions .button, .note-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .note-actions-gap { flex: 1 1 auto; }
 .note-delete { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--danger); color: var(--danger); }
 .note-form { display: grid; gap: 14px; }

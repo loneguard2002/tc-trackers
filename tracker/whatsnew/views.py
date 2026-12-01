@@ -228,7 +228,9 @@ def _change_status(note_id: int, allowed: tuple[str, ...], new_status: str, acti
 @bp.post("/admin/whats-new/<int:note_id>/unpublish")
 @permission_required("manage_whats_new")
 def unpublish(note_id: int):
-    return _change_status(note_id, ("published",), "draft", "whats_new_unpublished", "Unpublished. It is back in Drafts.")
+    return _change_status(
+        note_id, ("published",), "draft", "whats_new_unpublished", "Unpublished. It is back in Drafts."
+    )
 
 
 @bp.post("/admin/whats-new/<int:note_id>/hide")

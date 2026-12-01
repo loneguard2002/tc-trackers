@@ -50,3 +50,10 @@ Left over from the in-app user guide (`docs/superpowers/specs/2026-11-30-user-gu
 - **Picture for "Switch the view if you prefer"** (`tests/guide_sample.py`, `tracker/guide/content.py`): the step shows the whole Status at a glance view, while the New and Classic switch only appears in the next step's toolbar picture. Crop the picture so it includes the switch, or swap the two steps' pictures.
 - **Fixed wait for the report chart** (`tests/test_guide_screenshots.py`): the two report screenshots wait a fixed 4 seconds for the chart to draw. Wait for the chart's finished state instead, which saves about 8 seconds per check run.
 - **PDF download as an icon** (`tracker/templates/guide/index.html`): on the Help page, show "Download as a one-page PDF" as a download icon (with the words as its accessible name and tooltip) instead of a text link.
+
+## 6. What's new follow-ups
+
+Agreed with the What's new design (1 Dec 2026, `docs/superpowers/specs/2026-12-01-whats-new-design.md`):
+
+- Fail a PR that changes screens without a change note in `changes/`, once CI exists (GitLab CI). Until then the PR template carries a reminder.
+- Email a short digest of newly published changes, once SMTP is set up.
