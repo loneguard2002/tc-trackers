@@ -309,3 +309,11 @@ def index():
         area=area,
         areas=AREAS,
     )
+
+
+@bp.post("/whats-new/banner/close")
+@login_required
+def close_banner():
+    service.close_banner(get_session(), current_user(), _now())
+    get_session().commit()
+    return redirect(url_for("index"))

@@ -26,6 +26,7 @@ from ..auth.accounts import DELETED_MESSAGE, vouched_refusal
 from ..auth.guards import SELF_PROMOTION_MESSAGE, raises_own_access, snapshot_access
 from ..auth.roles import give_creator_ownership, lead_candidates, lead_in_charge, tracker_access_list
 from ..db import get_session
+from ..whatsnew import service as whatsnew_service
 from ..engine.calc import (
     COMPLETE,
     GroupInput,
@@ -429,6 +430,7 @@ def home():
         today=today,
         page_title="Trackers",
         current_page="trackers",
+        whats_new_banner=whatsnew_service.current_banner(db, user, datetime.now(timezone.utc)),
         **new_tracker,
     )
 
