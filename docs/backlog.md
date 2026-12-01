@@ -39,3 +39,12 @@ Scope to settle in the spec:
 ## 4. Missing tests
 
 - **Browser name detection for feedback** (`tracker/feedback/views.py`, `describe_browser`): only "Edge on Windows" is tested. Add a parametrised test for Opera, Firefox, Chrome (including CriOS), Safari, the iOS, Android, macOS and Linux systems, a browser with no recognised system (name only) and an unrecognised agent (empty). Found in the feedback test review on 25 Nov 2026.
+- **Download limit test depends on speed** (`tests/test_export_limits.py`, `test_ten_downloads_a_minute_then_the_next_is_refused`): the ten downloads must finish inside the one-minute window. On a busy machine (for example `pytest -n 6` next to the browser tests) they take longer, the window moves on and the eleventh download is allowed, so the test fails. It passes on its own. Freeze the clock inside the test so it no longer depends on speed. Found on 1 Dec 2026 during the user guide build.
+
+## 5. User guide follow-ups
+
+Left over from the in-app user guide (`docs/superpowers/specs/2026-11-30-user-guide-design.md`, pull requests #152 and #156).
+
+- **Run the checks in GitLab CI/CD.** The guide's layout check is a local check today (`pytest -m guide`). Once the code is on Tradition's GitLab Community Edition, add a `.gitlab-ci.yml` with a Postgres service and Playwright Chromium, register a runner with Docker, and turn on "Pipelines must succeed" so a merge request with out-of-date screenshots cannot merge. Take the reference screenshots on the runner, and decide whether the rest of the test suite runs there too.
+- **Picture for "Switch the view if you prefer"** (`tests/guide_sample.py`, `tracker/guide/content.py`): the step shows the whole Status at a glance view, while the New and Classic switch only appears in the next step's toolbar picture. Crop the picture so it includes the switch, or swap the two steps' pictures.
+- **Fixed wait for the report chart** (`tests/test_guide_screenshots.py`): the two report screenshots wait a fixed 4 seconds for the chart to draw. Wait for the chart's finished state instead, which saves about 8 seconds per check run.
