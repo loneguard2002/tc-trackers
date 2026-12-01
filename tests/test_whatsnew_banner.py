@@ -67,8 +67,14 @@ def test_unannounced_expired_or_invisible_shows_nothing(client, db, reader):
     _announced(db, key="admins", audience="admin")
     db.add(
         ChangeNote(
-            key="quiet", title="Quiet", body="Words.", area="teams", audience="everyone", suggest="no",
-            status="published", published_at=NOW - timedelta(hours=1),
+            key="quiet",
+            title="Quiet",
+            body="Words.",
+            area="teams",
+            audience="everyone",
+            suggest="no",
+            status="published",
+            published_at=NOW - timedelta(hours=1),
         )
     )
     db.commit()

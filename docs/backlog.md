@@ -49,3 +49,10 @@ Left over from the in-app user guide (`docs/superpowers/specs/2026-11-30-user-gu
 - **Run the checks in GitLab CI/CD.** The guide's layout check is a local check today (`pytest -m guide`). Once the code is on Tradition's GitLab Community Edition, add a `.gitlab-ci.yml` with a Postgres service and Playwright Chromium, register a runner with Docker, and turn on "Pipelines must succeed" so a merge request with out-of-date screenshots cannot merge. Take the reference screenshots on the runner, and decide whether the rest of the test suite runs there too.
 - **Picture for "Switch the view if you prefer"** (`tests/guide_sample.py`, `tracker/guide/content.py`): the step shows the whole Status at a glance view, while the New and Classic switch only appears in the next step's toolbar picture. Crop the picture so it includes the switch, or swap the two steps' pictures.
 - **Fixed wait for the report chart** (`tests/test_guide_screenshots.py`): the two report screenshots wait a fixed 4 seconds for the chart to draw. Wait for the chart's finished state instead, which saves about 8 seconds per check run.
+
+## 6. What's new follow-ups
+
+Agreed with the What's new design (1 Dec 2026, `docs/superpowers/specs/2026-12-01-whats-new-design.md`):
+
+- Fail a PR that changes screens without a change note in `changes/`, once CI exists (GitLab CI). Until then the PR template carries a reminder.
+- Email a short digest of newly published changes, once SMTP is set up.

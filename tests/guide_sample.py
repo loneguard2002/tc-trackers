@@ -17,6 +17,7 @@ from tracker.models import (
     AppSetting,
     AuditLog,
     BusinessLine,
+    ChangeNote,
     CompletionEntry,
     FeedbackMessage,
     FeedbackRequest,
@@ -137,6 +138,7 @@ SHOTS: dict[str, Shot] = {
     ),
     "admin-activity": Shot("admin", "/admin/activity/overview", ".act-overview", "#heatmap"),
     "admin-feedback": Shot("admin", "/admin/feedback", "#main-content > .settings"),
+    "admin-whats-new": Shot("admin", "/admin/whats-new", ".whatsnew-panel"),
     "admin-permsets": Shot("admin", "/admin/permission-sets", ".perm-cards"),
     "admin-region-access": Shot("admin", "/admin/regions/{region}/access", ".list-page"),
     "admin-make-admin": Shot("admin", "/admin/users/{editor}/access", ".access-person"),
@@ -358,6 +360,32 @@ def _administration(
         )
 
     db.add_all(AppSetting(key=key, value=value) for key, value in SMTP_SETTINGS.items())
+
+    # What's new: two drafts waiting for approval, one of them behind the scenes.
+    db.add_all(
+        [
+            ChangeNote(
+                key="2026-10-13-weekly-update-reminder",
+                title="Reminders before the weekly update",
+                body="Editors now get a reminder the day before the weekly update is due, if nothing has been entered.",
+                area="entries",
+                audience="editors",
+                help_topic="editor",
+                suggest="suggested",
+                announce=True,
+                created_at=FROZEN_AT - timedelta(days=1),
+            ),
+            ChangeNote(
+                key="2026-10-13-faster-report",
+                title="The report opens faster",
+                body="The report page now loads its figures in one step.",
+                area="reports",
+                audience="everyone",
+                suggest="internal",
+                created_at=FROZEN_AT - timedelta(days=1),
+            ),
+        ]
+    )
 
     # Activity: sign-ins on working days, the Editor's entries and weekly updates, and the setting up.
     log = [
