@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, icon %}
+{% block content %}
+<h1>What's new</h1>
+<p class="page-lede">Each release brings its change notes here as drafts. Nobody sees a note until you publish it. Tick "Announce it on Home" to show a banner on Home as well.</p>
+{% if failed %}
+<div class="whatsnew-failed" role="status">
+  <p>{{ failed|length }} change note{{ '' if failed|length == 1 else 's' }} could not be read:</p>
+  <ul>{% for name, why in failed %}<li><code>{{ name }}</code>: {{ why }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<nav class="tabs whatsnew-tabs" aria-label="Change notes">
+  {% for key, label, count in tabs %}
+  <a class="tab{{ ' active' if key == tab }}" href="{{ url_for('whatsnew.admin', tab=key) }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ count }}</span></a>
+  {% endfor %}
+</nav>
+<section class="list-panel whatsnew-panel" aria-labelledby="whatsnew-tab-title">
+  <h2 class="sr-only" id="whatsnew-tab-title">{% for key, label, count in tabs if key == tab %}{{ label }}{% endfor %}</h2>
+  {% for note in notes %}
+  {% include "whatsnew/_note_card.html" %}
+  {% else %}
+  <p class="whatsnew-empty">{{ empty }}</p>
+  {% endfor %}
+</section>
+{% endblock %}

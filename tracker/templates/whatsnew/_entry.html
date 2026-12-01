@@ -1,0 +1,8 @@
+{# One change note as people read it on What's new (also the preview in Admin › What's new). ``entry`` has title,
+   body, area, help_topic; ``entry_date`` is the published date or None. #}
+<article class="whatsnew-entry">
+  <p class="whatsnew-entry-meta"><span class="area-tag area-{{ entry.area }}">{{ areas[entry.area] }}</span>{% if entry_date %} {{ entry_date|fdate }}{% endif %}</p>
+  <h3 class="whatsnew-entry-title">{{ entry.title }}</h3>
+  {% for paragraph in entry.body|paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  {% if entry.help_topic %}<p class="whatsnew-entry-help"><a href="{{ url_for('guide.index') }}#guide-{{ entry.help_topic }}">Read more in Help ›</a></p>{% endif %}
+</article>
