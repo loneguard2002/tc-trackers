@@ -22,6 +22,13 @@ took the site down on 27 November 2026, when a release added a library (`nh3`) t
    ```
 
    If this stops with an error, do not restart: the running app still works on the old code and the old schema.
+
+   Then **load the release's change notes** as drafts for Admin › What's new (it lists any file it could not read;
+   those can be fixed in a later release):
+
+   ```bash
+   sudo -u <service user> bash -c 'set -a; . <environment file>; set +a; cd /opt/tracker/app && /opt/tracker/venv/bin/flask --app "tracker.app:create_app()" load-changes'
+   ```
 4. **Restart and check**:
 
    ```bash

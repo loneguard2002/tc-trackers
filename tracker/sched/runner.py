@@ -135,6 +135,13 @@ def run_scheduler_cycle(session, now_utc: datetime) -> int:
     except Exception:
         session.rollback()
         logger.exception("Pruning the activity log failed")
+    from ..whatsnew import loader  # here: the whatsnew package loads its views on import
+
+    try:
+        loader.load_changes(session)
+    except Exception:
+        session.rollback()
+        logger.exception("Loading change notes failed")
     attempted = 0
     for tracker_id, week_ending in due_sends(session, now_utc):
         try:
