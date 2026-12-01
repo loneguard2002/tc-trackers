@@ -46,9 +46,9 @@
       </div>
       <div class="note-field">
         <label for="help-{{ note.id }}">Help topic (optional)</label>
-        <select id="help-{{ note.id }}" name="help_topic">
+        <select class="field-l" id="help-{{ note.id }}" name="help_topic">
           <option value="">None</option>
-          {% for key, title in help_topics.items() %}<option value="{{ key }}"{% if key == form.help_topic %} selected{% endif %}>{{ title }}</option>{% endfor %}
+          {% for section_title, choices in help_topic_groups %}<optgroup label="{{ section_title }}">{% for key, title in choices %}<option value="{{ key }}"{% if key == form.help_topic %} selected{% endif %}>{{ title }}</option>{% endfor %}</optgroup>{% endfor %}
         </select>
       </div>
     </div>

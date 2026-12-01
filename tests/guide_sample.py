@@ -140,6 +140,7 @@ SHOTS: dict[str, Shot] = {
     "start-home-list": Shot("viewer", "/?layout=list", "[data-home-list]"),
     "start-home-tools": Shot("viewer", "/", "[data-home-tools]"),
     "start-feedback": Shot("viewer", "/feedback/new", ".feedback-page"),
+    "start-whats-new": Shot("viewer", "/whats-new?all=1", ".whatsnew-page"),
     # Shown as the administrator, who holds Archive trackers, so the Archive part appears under the other two.
     "owner-settings": Shot("admin", "/trackers/{tracker}/settings", "#schedule", "#archive"),
     # The mail server part only: the rest of the page holds addresses the sample does not set.
@@ -418,9 +419,32 @@ def _administration(
 
     db.add_all(AppSetting(key=key, value=value) for key, value in SMTP_SETTINGS.items())
 
-    # What's new: two drafts waiting for approval, one of them behind the scenes.
+    # What's new: two notes everyone can read, then two drafts waiting for approval, one of them behind the scenes.
     db.add_all(
         [
+            ChangeNote(
+                key="2026-10-12-help-with-this-page",
+                title="Help with this page",
+                body="Every screen now has a Help with this page link at the top, next to your name. It opens the Help "
+                "page at the step that explains that screen.",
+                area="help",
+                audience="everyone",
+                help_topic="start",
+                suggest="suggested",
+                status="published",
+                published_at=FROZEN_AT - timedelta(days=2),
+                created_at=FROZEN_AT - timedelta(days=3),
+            ),
+            ChangeNote(
+                key="2026-10-05-pictures-in-help",
+                title="Pictures in Help open full size",
+                body="Click a picture in Help to see it full size, and click again to shrink it.",
+                area="help",
+                audience="everyone",
+                status="published",
+                published_at=FROZEN_AT - timedelta(days=9),
+                created_at=FROZEN_AT - timedelta(days=10),
+            ),
             ChangeNote(
                 key="2026-10-13-weekly-update-reminder",
                 title="Reminders before the weekly update",

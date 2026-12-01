@@ -7,8 +7,9 @@ from html import unescape
 
 from conftest import sign_in
 
-from tracker.guide.content import ADMIN_SECTIONS, NO_HELP_LINK, ROLE_SECTIONS, START_SECTION
-from tracker.guide.links import help_link
+from tracker.guide.content import ADMIN_SECTIONS, NO_HELP_LINK, ROLE_SECTIONS, START_SECTION, step_slug
+from tracker.guide.links import help_link, help_topic_url
+from tracker.whatsnew.notes import help_topics
 
 
 def _link(html: str) -> str:
@@ -89,3 +90,35 @@ def test_role_page_without_javascript_links_to_its_role_step(client, logged_in_u
     link = _link(client.get(f"/trackers/{tracker.id}/role-guide").get_data(as_text=True))
     assert link == f"/help?section=owner&tracker={tracker.id}"
     assert "#" not in link
+
+
+def test_help_topic_url_has_three_shapes(app):
+    with app.test_request_context():
+        assert help_topic_url("viewer") == "/help?section=viewer#guide-viewer"
+        assert help_topic_url("start") == "/help?section=start#guide-start"
+        assert help_topic_url("people") == "/help#guide-people"
+        assert help_topic_url("step-send-feedback") == "/help?section=start#step-send-feedback"
+        owner_step = step_slug(ROLE_SECTIONS[0].steps[0])
+        assert help_topic_url(owner_step) == f"/help?section=owner#{owner_step}"
+        admin_step = step_slug(ADMIN_SECTIONS[0].steps[0])
+        assert help_topic_url(admin_step) == f"/help#{admin_step}"
+
+
+def test_help_topics_cover_every_section_and_step():
+    topics = help_topics()
+    for section in (START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS):
+        assert section.key in topics
+        for step in section.steps:
+            assert step_slug(step) in topics
+
+
+def test_every_help_topic_bookmark_exists_on_the_help_page(app, client, db, user_factory, tracker_factory):
+    sign_in(client, user_factory(is_admin=True))
+    pages: dict[str, str] = {}
+    with app.test_request_context():
+        urls = {topic: help_topic_url(topic) for topic in help_topics()}
+    for topic, url in urls.items():
+        path, anchor = url.split("#")
+        if path not in pages:
+            pages[path] = client.get(path).get_data(as_text=True)
+        assert f'id="{anchor}"' in pages[path], f"{topic}: {url}"

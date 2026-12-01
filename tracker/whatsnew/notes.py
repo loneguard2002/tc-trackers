@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..auth.permissions import PERMISSIONS
-from ..guide.content import ADMIN_SECTIONS, ROLE_SECTIONS
+from ..guide.content import ADMIN_SECTIONS, TAB_SECTIONS, fill, step_slug
 
 CHANGES_DIR = Path(__file__).resolve().parents[2] / "changes"
 
@@ -46,9 +46,24 @@ REQUIRED = ("title", "area", "audience")
 NAME_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
+def help_topic_groups() -> list[tuple[str, list[tuple[str, str]]]]:
+    """Each Help section's title with its choices for the picker: the whole section, then each step by its bookmark."""
+    return [
+        (
+            section.title,
+            [(section.key, "Whole section"), *((step_slug(step), fill(step.title, None)) for step in section.steps)],
+        )
+        for section in (*TAB_SECTIONS, *ADMIN_SECTIONS)
+    ]
+
+
 def help_topics() -> dict[str, str]:
-    """Help section key to its title, for the Help topic picker and the check."""
-    return {section.key: section.title for section in (*ROLE_SECTIONS, *ADMIN_SECTIONS)}
+    """Help topic to its title, for the check and the labels: every section by key and every step by its bookmark."""
+    topics: dict[str, str] = {}
+    for section_title, choices in help_topic_groups():
+        for key, title in choices:
+            topics[key] = section_title if title == "Whole section" else f"{section_title} › {title}"
+    return topics
 
 
 def audiences() -> list[str]:

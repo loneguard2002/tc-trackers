@@ -14,7 +14,7 @@ from ..auth import current_user, login_required, permission_required
 from ..db import get_session
 from ..models import ChangeNote
 from . import bp, loader, service
-from .notes import AREAS, audience_name, audiences, help_topics, problem
+from .notes import AREAS, audience_name, audiences, help_topic_groups, help_topics, problem
 
 ANNOUNCE_DAYS = 14
 # Tab key, its label, the status it lists.
@@ -140,6 +140,7 @@ def _render_admin(
         audience_choices=[(a, audience_name(a)) for a in audiences()],
         audience_name=audience_name,
         help_topics=help_topics(),
+        help_topic_groups=help_topic_groups(),
         announce_days=ANNOUNCE_DAYS,
     )
 

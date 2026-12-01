@@ -94,6 +94,14 @@ def test_area_filter_and_help_link(client, db, reader):
     assert 'href="/help#guide-people"' in page
 
 
+def test_role_topic_links_to_its_tab_and_a_step_to_its_bookmark(client, db, reader):
+    _note(db, "viewer-note", published_at=NOW - timedelta(hours=1), help_topic="viewer")
+    _note(db, "step-note", published_at=NOW - timedelta(hours=2), help_topic="step-send-feedback")
+    page = text_of(client.get(URL))
+    assert 'href="/help?section=viewer#guide-viewer"' in page
+    assert 'href="/help?section=start#step-send-feedback"' in page
+
+
 def test_empty_state(client, reader):
     assert "Nothing new yet." in text_of(client.get(URL))
 
