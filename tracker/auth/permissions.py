@@ -52,6 +52,10 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "Manage feedback",
         "Read, reply to and change the status of feedback in Admin › Feedback.",
     ),
+    "manage_whats_new": (
+        "Manage what's new",
+        "Edit, publish, hide and delete the change notes in Admin › What's new.",
+    ),
     "manage_sign_in_protection": (
         "Manage sign-in protection",
         "See which accounts and addresses the limit on failed sign-ins blocks, unblock them and change the limits in "
@@ -64,7 +68,7 @@ PERMISSION_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("People and teams", ("manage_users", "manage_teams", "create_teams", "manage_sign_in_protection")),
     ("Lists", ("manage_lists",)),
     ("Trackers", ("create_trackers", "import_workbooks", "archive_trackers", "view_all_trackers")),
-    ("Application", ("manage_email_settings", "view_activity", "manage_feedback")),
+    ("Application", ("manage_email_settings", "view_activity", "manage_feedback", "manage_whats_new")),
 )
 
 

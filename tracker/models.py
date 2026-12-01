@@ -61,6 +61,9 @@ class User(Base):
     # Raised on sign-out and by End sessions: every session started before then stops working (auth/session.py).
     session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = _now()
+    # What's new: when the person last opened the page (null: never; counts from created_at) and last closed a banner.
+    whats_new_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    banner_closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @validates("email")
     def _normalise_email(self, _key: str, value: str) -> str:
@@ -613,3 +616,32 @@ class FeedbackFile(Base):
     size: Mapped[int] = mapped_column(Integer)
     data: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = _now()
+
+
+class ChangeNote(Base):
+    """One change note from ``changes/<key>.md``: loaded as a draft, then published, hidden or deleted by a holder of
+    Manage what's new. A deleted note keeps its row so the loader never brings its file back."""
+
+    __tablename__ = "change_notes"
+    __table_args__ = (
+        CheckConstraint("suggest IN ('suggested', 'no', 'internal')", name="suggest"),
+        CheckConstraint("status IN ('draft', 'published', 'hidden', 'deleted')", name="status"),
+        Index("ix_change_notes_status_published_at", "status", "published_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    key: Mapped[str] = mapped_column(Text, unique=True)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    area: Mapped[str] = mapped_column(Text)
+    audience: Mapped[str] = mapped_column(Text)
+    help_topic: Mapped[str | None] = mapped_column(Text)
+    pr: Mapped[int | None] = mapped_column(Integer)
+    suggest: Mapped[str] = mapped_column(Text, default="no", server_default="no")
+    status: Mapped[str] = mapped_column(Text, default="draft", server_default="draft")
+    announce: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    announce_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()
