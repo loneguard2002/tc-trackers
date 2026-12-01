@@ -17,8 +17,9 @@ h1 { font-size: 17px; margin: 0 0 3px; }
 .qs-text { flex: 1 1 0; min-width: 0; }
 .qs-text h2 { font-size: 12px; margin: 0 0 2px; }
 .qs-text p { margin: 0 0 2px; }
-.qs-frame { flex: 0 0 76mm; height: auto; max-height: 44mm; overflow: hidden; border: 1px solid #999; }
-.qs-frame img { display: block; width: 100%; }
+.qs-points { margin: 0 0 2px; padding-left: 14px; }
+.qs-frame { flex: 0 0 76mm; border: 1px solid #999; }
+.qs-frame img { display: block; max-width: 100%; max-height: 44mm; width: auto; height: auto; margin: 0 auto; }
 .qs-foot { margin: 6px 0 0; color: #555; font-size: 10px; }
   </style>
 </head>
@@ -41,6 +42,8 @@ h1 { font-size: 17px; margin: 0 0 3px; }
     <div class="qs-text">
       <h2>{{ loop.index }}. {{ guide_fill(step.title, None) }} <span class="tag">{{ guide_fill(step.where, None) }}</span></h2>
       <p>{{ guide_fill(step.text, None) }}</p>
+      {% if step.points %}<ul class="qs-points">{% for lead, rest in step.points %}<li><strong>{{ guide_fill(lead, None) }}</strong>: {{ guide_fill(rest, None) }}</li>{% endfor %}</ul>{% endif %}
+      {% if step.after %}<p>{{ guide_fill(step.after, None) }}</p>{% endif %}
       {% if step.must %}<p><strong>Note:</strong> {{ guide_fill(step.must, None) }}</p>{% endif %}
       {% if step.permission %}<p><em>Needs the {{ permission_names[step.permission] }} permission.</em></p>{% endif %}
       {% if step.owner_only %}<p><em>Only on trackers you are Owner of.</em></p>{% endif %}

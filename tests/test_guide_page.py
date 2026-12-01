@@ -6,6 +6,9 @@ import pytest
 from conftest import browser_sign_in
 from test_report_page_browser import RECORDER
 
+from tracker.guide.content import ROLE_SECTIONS, step_slug
+from tracker.guide.views import shot_size
+
 
 def test_help_needs_sign_in(client):
     response = client.get("/help")
@@ -17,14 +20,39 @@ def test_sidebar_has_help_for_everyone(client, logged_in_user):
     assert 'href="/help"' in html and "<span>Help</span>" in html
 
 
-def test_help_with_no_roles_opens_on_viewer(client, logged_in_user):
-    response = client.get("/help")
-    html = response.get_data(as_text=True)
-    assert response.status_code == 200
-    assert "Viewer: reading the report" in html
+def test_help_with_no_roles_opens_on_getting_started(client, logged_in_user):
+    html = client.get("/help").get_data(as_text=True)
+    assert 'aria-current="page"' in html and ">Getting started<" in html
+    assert 'id="step-find-your-trackers"' in html
     assert "Create the tracker" not in html
-    for key in ("owner", "editor", "viewer"):
-        assert f"?section={key}" in html
+
+
+def test_getting_started_is_the_first_tab_and_can_be_asked_for(client, logged_in_user, grant, tracker_factory):
+    tracker = tracker_factory()
+    grant(logged_in_user, tracker, "owner")
+    html = client.get("/help?section=start").get_data(as_text=True)
+    assert html.index(">Getting started<") < html.index(">Owner<")
+    assert 'id="step-send-feedback"' in html
+
+
+def test_every_shown_step_has_its_bookmark(client, logged_in_user, grant, tracker_factory):
+    tracker = tracker_factory()
+    grant(logged_in_user, tracker, "owner")
+    html = client.get("/help?section=owner").get_data(as_text=True)
+    for step in ROLE_SECTIONS[0].steps:
+        assert f'id="{step_slug(step)}"' in html
+
+
+def test_steps_show_their_list(client, logged_in_user):
+    html = client.get("/help?section=owner").get_data(as_text=True)
+    assert "<strong>Who sees it</strong>" in html
+    assert "Nothing is saved until you press Create tracker." in html
+
+
+def test_pictures_carry_their_size(client, logged_in_user):
+    html = client.get("/help?section=owner").get_data(as_text=True)
+    width, height = shot_size("owner-groups")
+    assert f'width="{width}" height="{height}"' in html
 
 
 def test_help_opens_on_the_highest_role(client, logged_in_user, grant, tracker_factory):

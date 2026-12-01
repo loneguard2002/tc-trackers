@@ -2,13 +2,15 @@
 {% macro step_list(steps, label, level=3) %}
 <ol class="guide-steps">
   {% for step in steps %}
-  <li class="guide-step">
+  <li class="guide-step" id="{{ step_slug(step) }}">
     <h{{ level }}>{{ guide_fill(step.title, label) }} <span class="tag">{{ guide_fill(step.where, label) }}</span></h{{ level }}>
     <p>{{ guide_fill(step.text, label) }}</p>
+    {% if step.points %}<ul class="guide-points">{% for lead, rest in step.points %}<li><strong>{{ guide_fill(lead, label) }}</strong>: {{ guide_fill(rest, label) }}</li>{% endfor %}</ul>{% endif %}
+    {% if step.after %}<p>{{ guide_fill(step.after, label) }}</p>{% endif %}
     {% if step.must %}<p class="guide-must"><strong>Note:</strong> {{ guide_fill(step.must, label) }}</p>{% endif %}
     {% if step.permission %}<p class="guide-needs">Needs the {{ permission_names[step.permission] }} permission.</p>{% endif %}
     {% if step.owner_only %}<p class="guide-needs">Only on trackers you are Owner of.</p>{% endif %}
-    {% if step.shot %}<img class="guide-shot" src="{{ url_for('static', filename='guide/' ~ step.shot ~ '.png') }}" alt="Screenshot: {{ guide_fill(step.title, label) }}" loading="lazy">{% endif %}
+    {% if step.shot %}{% set size = guide_shot_size(step.shot) %}<img class="guide-shot" width="{{ size[0] }}" height="{{ size[1] }}" src="{{ url_for('static', filename='guide/' ~ step.shot ~ '.png') }}" alt="Screenshot: {{ guide_fill(step.title, label) }}" loading="lazy">{% endif %}
   </li>
   {% endfor %}
 </ol>
@@ -18,7 +20,7 @@
 <p class="page-lede">Pick the part you play.{% if tracker %} The steps use your tracker's own words for <strong>{{ tracker.name }}</strong>.{% endif %}</p>
 <nav class="tabs guide-roles" aria-label="Roles">
   {% for section in sections %}
-  <a class="tab{{ ' active' if section.key == open_key }}" href="{{ url_for('guide.index', section=section.key, tracker=tracker.id if tracker) }}"{% if section.key == open_key %} aria-current="page"{% endif %}>{{ section.key|title }}<span class="guide-blurb"> · {{ blurbs[section.key] }}</span></a>
+  <a class="tab{{ ' active' if section.key == open_key }}" href="{{ url_for('guide.index', section=section.key, tracker=tracker.id if tracker) }}"{% if section.key == open_key %} aria-current="page"{% endif %}>{{ section.title if section.key == 'start' else section.key|title }}<span class="guide-blurb"> · {{ blurbs[section.key] }}</span></a>
   {% endfor %}
 </nav>
 {% for section in sections if section.key == open_key %}
