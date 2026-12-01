@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from tracker.guide.content import ADMIN_SECTIONS, ROLE_SECTIONS, START_SECTION
 from tracker.mail import domains as mail_domains
+from tracker.whatsnew import loader as whatsnew_loader
 
 SHOT_DIR = ROOT / "tracker" / "static" / "guide"
 OUT_OF_DATE = "Guide screenshots are out of date: run GUIDE_SCREENSHOTS=update pytest -m guide"
@@ -165,6 +166,8 @@ def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
     shot = SHOTS[name]
     # The Email tab lists the domains mail may go to; the pictures show a made-up one only.
     monkeypatch.setattr(mail_domains, "DEFAULT_DOMAINS", ("example.com",))
+    # Admin › What's new shows the sample's notes only, not the change notes in the repository.
+    monkeypatch.setattr(whatsnew_loader, "CHANGES_DIR", ROOT / "tests" / "no-change-notes")
     # The session cookie's expiry is worked out at the frozen time, weeks before the browser's real clock; a long
     # lifetime keeps the browser from dropping it as already expired.
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=3650)

@@ -437,6 +437,17 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 text="Read what people send through Feedback on this page, set its status and reply.",
                 shot="admin-feedback",
             ),
+            Step(
+                title="What's new",
+                where="Administration › What's new",
+                endpoints=("whatsnew.admin",),
+                permission="manage_whats_new",
+                text=(
+                    "Change notes from each release arrive here as drafts. Edit each one, then publish it, hide it or "
+                    "delete it. Tick Announce it on Home for big changes."
+                ),
+                shot="admin-whats-new",
+            ),
         ),
     ),
     Section(
@@ -493,6 +504,10 @@ STUCK: tuple[tuple[str, str], ...] = (
         ),
     ),
     ("I do not know what my role allows.", "Click the ⓘ next to Your role at the top of the tracker."),
+    (
+        "Something in the app looks different.",
+        "Open What's new in the menu: it lists the changes that affect you, newest first.",
+    ),
 )
 
 TAB_SECTIONS: tuple[Section, ...] = (START_SECTION, *ROLE_SECTIONS)
