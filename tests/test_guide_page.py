@@ -242,16 +242,41 @@ def test_bookmark_lands_on_its_step(page, live_server, user_factory):
     assert 0 <= box["y"] < 200
 
 
-@pytest.mark.browser
-def test_touch_phone_shows_full_width_pictures_without_zoom(browser, live_server, user_factory):
-    user = user_factory(is_admin=True)
-    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+def _touch_help(browser, live_server, user, size):
+    context = browser.new_context(viewport={"width": size[0], "height": size[1]}, has_touch=True, is_mobile=True)
     page = context.new_page()
     browser_sign_in(page, live_server, user)
     page.goto(f"{live_server}/help?section=owner")
     page.wait_for_selector("h1")
+    page.wait_for_selector(".guide-section.guide-zoomable", state="attached")
+    return context, page
+
+
+_FILL = """() => {
+  const wrap = document.querySelector('.guide-shot-wrap');
+  const parent = wrap.parentElement;
+  const cs = getComputedStyle(parent);
+  const inner = parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  return [wrap.getBoundingClientRect().width, inner];
+}"""
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("size", [(390, 844), (844, 390)])
+def test_touch_phone_shows_full_width_pictures_without_zoom(browser, live_server, user_factory, size):
+    context, page = _touch_help(browser, live_server, user_factory(is_admin=True), size)
     assert page.locator(".guide-zoom").first.is_hidden()
     assert page.locator(".guide-zoom-all").first.is_hidden()
-    assert page.locator(".guide-shot").first.bounding_box()["width"] > 300
+    width, inner = page.evaluate(_FILL)
+    assert abs(width - inner) <= 2
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    context.close()
+
+
+@pytest.mark.browser
+def test_touch_tablet_keeps_the_zoom(browser, live_server, user_factory):
+    context, page = _touch_help(browser, live_server, user_factory(is_admin=True), (768, 1024))
+    assert page.locator(".guide-zoom").first.is_visible()
+    assert page.locator(".guide-zoom-all").first.is_visible()
+    assert page.locator(".guide-shot-wrap").first.bounding_box()["width"] <= 300
     context.close()
