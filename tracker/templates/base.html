@@ -62,7 +62,8 @@
       {% set show_activity = can('view_activity') %}
       {% set show_sign_in = can('manage_sign_in_protection') %}
       {% set show_feedback = can('manage_feedback') %}
-      {% if show_users or show_permsets or show_teams or show_lists or show_smtp or show_sign_in or show_activity or show_feedback %}
+      {% set show_whats_new = can('manage_whats_new') %}
+      {% if show_users or show_permsets or show_teams or show_lists or show_smtp or show_sign_in or show_activity or show_feedback or show_whats_new %}
       <span class="nav-heading">Administration</span>
       {% if show_users %}{% set waiting = waiting_requests() %}{{ nav_link('users', 'admin.users', 'Users', 'users', waiting, 'waiting for approval') }}{% endif %}
       {% if show_permsets %}{{ nav_link('permsets', 'permsets.index', 'Permission sets', 'key') }}{% endif %}
@@ -72,6 +73,7 @@
       {% if show_sign_in %}{{ nav_link('sign_in', 'admin.sign_in_protection', 'Sign-in protection', 'lock', signin_new_blocks(), 'blocked since the page was last opened') }}{% endif %}
       {% if show_activity %}{{ nav_link('activity', 'activity.overview', 'Activity', 'activity') }}{% endif %}
       {% if show_feedback %}{{ nav_link('feedback', 'feedback.admin_index', 'Feedback', 'feedback', feedback_new_count(), 'new') }}{% endif %}
+      {% if show_whats_new %}{{ nav_link('whats_new_admin', 'whatsnew.admin', "What's new", 'megaphone', whats_new_drafts(), 'waiting for approval') }}{% endif %}
       {% endif %}
     </nav>
 

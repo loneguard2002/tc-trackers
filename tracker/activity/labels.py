@@ -110,6 +110,13 @@ ACTION_LABELS: dict[str, str] = {
     "feedback_status": "Feedback status changed",
     "feedback_answered": "Feedback answered by its sender",
     "feedback_withdrawn": "Feedback withdrawn",
+    "whats_new_published": "What's new published",
+    "whats_new_edited": "What's new edited",
+    "whats_new_unpublished": "What's new unpublished",
+    "whats_new_announce_stopped": "What's new announcement stopped",
+    "whats_new_hidden": "What's new hidden",
+    "whats_new_unhidden": "What's new moved to drafts",
+    "whats_new_deleted": "What's new deleted",
 }
 
 # The older actions that store each change as {field: [before, after]}.

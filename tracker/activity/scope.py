@@ -150,6 +150,19 @@ ACTION_AREAS: dict[str, tuple[str, ...]] = {
         ("feedback_answered", "feedback_replied", "feedback_sent", "feedback_status", "feedback_withdrawn"),
         ("manage_feedback",),
     ),
+    # What's new.
+    **dict.fromkeys(
+        (
+            "whats_new_announce_stopped",
+            "whats_new_deleted",
+            "whats_new_edited",
+            "whats_new_hidden",
+            "whats_new_published",
+            "whats_new_unhidden",
+            "whats_new_unpublished",
+        ),
+        ("manage_whats_new",),
+    ),
     # Administrators only.
     **dict.fromkeys(
         (

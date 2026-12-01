@@ -9,3 +9,9 @@ bp = Blueprint("whatsnew", __name__)
 from . import views  # noqa: E402,F401  (registers the routes on ``bp``)
 
 __all__ = ["bp"]
+
+
+@bp.app_template_filter("paragraphs")
+def paragraphs(text: str) -> list[str]:
+    """A note's plain text as paragraphs: split on blank lines; the template escapes each one."""
+    return [part.strip() for part in text.replace("\r\n", "\n").split("\n\n") if part.strip()]
