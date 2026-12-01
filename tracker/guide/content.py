@@ -103,7 +103,7 @@ START_SECTION = Section(
             endpoints=(),
             text=(
                 "The tabs you see depend on your role on that tracker. Click the ⓘ next to Your role to see what "
-                "it allows. The Help with this page link on every screen opens the step for that screen."
+                "it allows. The Help with this page link at the top of the screen opens the step for that screen."
             ),
         ),
         Step(
@@ -189,7 +189,10 @@ ROLE_SECTIONS: tuple[Section, Section, Section] = (
                 title="Change the tracker's settings",
                 where="Settings tab",
                 endpoints=("trackers.settings",),
-                text="Set when the report is sent and which team owns the tracker. Archive it here when it is done.",
+                text=(
+                    "Set when the report is sent and which team owns the tracker. Archive it here when it is done, "
+                    "if you hold the Archive trackers permission."
+                ),
                 shot="owner-settings",
             ),
         ),
