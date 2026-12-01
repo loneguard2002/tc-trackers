@@ -188,3 +188,70 @@ def test_help_page_fits_a_phone_and_has_no_errors(page, live_server, user_factor
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert page.evaluate("window.__csp") == []
     assert page.evaluate("window.__errors") == []
+
+
+def test_each_picture_has_a_zoom_button_and_the_script_loads(client, logged_in_user):
+    html = client.get("/help?section=owner").get_data(as_text=True)
+    assert html.count('class="guide-shot"') > 0
+    assert html.count('class="guide-zoom"') == html.count('class="guide-shot"')
+    assert html.count('class="guide-shot-wrap"') == html.count('class="guide-shot"')
+    assert "Enlarge picture: " in html
+    assert "/static/guide.js" in html
+    assert html.count("guide-zoom-all") >= 1
+
+
+def _open_help(page, live_server, user, path, size=(1440, 900)):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    browser_sign_in(page, live_server, user)
+    page.goto(f"{live_server}{path}")
+    page.wait_for_selector("h1")
+    page.wait_for_function("document.querySelector('.guide-section.guide-zoomable')")
+
+
+@pytest.mark.browser
+def test_pictures_start_small_and_zoom_in_place(page, live_server, user_factory):
+    _open_help(page, live_server, user_factory(is_admin=True), "/help?section=owner")
+    shot = page.locator(".guide-shot").first
+    assert shot.bounding_box()["width"] <= 300
+    zoom = page.locator(".guide-zoom").first
+    zoom.click()
+    page.wait_for_timeout(400)
+    assert shot.bounding_box()["width"] > 300
+    assert zoom.get_attribute("aria-pressed") == "true"
+    assert (zoom.get_attribute("aria-label") or "").startswith("Reduce picture: ")
+    zoom.press("Enter")
+    page.wait_for_timeout(400)
+    assert shot.bounding_box()["width"] <= 300
+    assert zoom.get_attribute("aria-pressed") == "false"
+    shot.click()
+    page.wait_for_timeout(400)
+    assert shot.bounding_box()["width"] > 300
+    shot.click()
+    page.locator(".guide-zoom-all").first.click()
+    page.wait_for_timeout(400)
+    widths = [s.bounding_box()["width"] for s in page.locator(".guide-section").first.locator(".guide-shot").all()]
+    assert widths and all(w > 300 for w in widths)
+    assert "small" in page.locator(".guide-zoom-all").first.inner_text()
+
+
+@pytest.mark.browser
+def test_bookmark_lands_on_its_step(page, live_server, user_factory):
+    _open_help(page, live_server, user_factory(is_admin=True), "/help?section=owner#step-set-the-weekly-targets")
+    page.wait_for_timeout(500)
+    box = page.locator("#step-set-the-weekly-targets").bounding_box()
+    assert 0 <= box["y"] < 200
+
+
+@pytest.mark.browser
+def test_touch_phone_shows_full_width_pictures_without_zoom(browser, live_server, user_factory):
+    user = user_factory(is_admin=True)
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    browser_sign_in(page, live_server, user)
+    page.goto(f"{live_server}/help?section=owner")
+    page.wait_for_selector("h1")
+    assert page.locator(".guide-zoom").first.is_hidden()
+    assert page.locator(".guide-zoom-all").first.is_hidden()
+    assert page.locator(".guide-shot").first.bounding_box()["width"] > 300
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    context.close()

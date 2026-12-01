@@ -1,4 +1,8 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon %}
+{% block head_extra %}
+  <script src="{{ url_for('static', filename='guide.js', v=app_version) }}" defer></script>
+{% endblock %}
 {% macro step_list(steps, label, level=3) %}
 <ol class="guide-steps">
   {% for step in steps %}
@@ -10,11 +14,12 @@
     {% if step.must %}<p class="guide-must"><strong>Note:</strong> {{ guide_fill(step.must, label) }}</p>{% endif %}
     {% if step.permission %}<p class="guide-needs">Needs the {{ permission_names[step.permission] }} permission.</p>{% endif %}
     {% if step.owner_only %}<p class="guide-needs">Only on trackers you are Owner of.</p>{% endif %}
-    {% if step.shot %}{% set size = guide_shot_size(step.shot) %}<img class="guide-shot" width="{{ size[0] }}" height="{{ size[1] }}" src="{{ url_for('static', filename='guide/' ~ step.shot ~ '.png') }}" alt="Screenshot: {{ guide_fill(step.title, label) }}" loading="lazy">{% endif %}
+    {% if step.shot %}{% set size = guide_shot_size(step.shot) %}{% set shot_title = guide_fill(step.title, label) %}<figure class="guide-shot-wrap"><img class="guide-shot" width="{{ size[0] }}" height="{{ size[1] }}" src="{{ url_for('static', filename='guide/' ~ step.shot ~ '.png') }}" alt="Screenshot: {{ shot_title }}" loading="lazy"><button type="button" class="guide-zoom" aria-pressed="false" aria-label="Enlarge picture: {{ shot_title }}" data-title="{{ shot_title }}" hidden>{{ icon('zoom-in', 'icon zoom-in') }}{{ icon('zoom-out', 'icon zoom-out') }}</button></figure>{% endif %}
   </li>
   {% endfor %}
 </ol>
 {% endmacro %}
+{% macro zoom_all() %}<button type="button" class="button guide-zoom-all" aria-pressed="false" hidden><span class="guide-zoom-all-icon">{{ icon('zoom-in', 'icon zoom-in') }}{{ icon('zoom-out', 'icon zoom-out') }}</span><span class="guide-zoom-all-text">Show all pictures large</span></button>{% endmacro %}
 {% block content %}
 <h1>How to use the tracker</h1>
 <p class="page-lede">Pick the part you play.{% if tracker %} The steps use your tracker's own words for <strong>{{ tracker.name }}</strong>.{% endif %}</p>
@@ -25,7 +30,7 @@
 </nav>
 {% for section in sections if section.key == open_key %}
 <section class="guide-section" aria-labelledby="guide-{{ section.key }}">
-  <h2 id="guide-{{ section.key }}">{{ section.title }}</h2>
+  <div class="guide-section-head"><h2 id="guide-{{ section.key }}">{{ section.title }}</h2>{% if section.steps|selectattr('shot')|list %}{{ zoom_all() }}{% endif %}</div>
   <p>{{ guide_fill(section.intro, label) }}</p>
   <p><a href="{{ url_for('guide.quick_start', section=section.key) }}">Download as a one-page PDF</a></p>
   {% if section.reads %}
@@ -47,7 +52,7 @@
 <h2>For administrators</h2>
 {% for section, steps in admin_sections %}
 <section class="guide-section" aria-labelledby="guide-{{ section.key }}">
-  <h3 id="guide-{{ section.key }}">{{ section.title }}</h3>
+  <div class="guide-section-head"><h3 id="guide-{{ section.key }}">{{ section.title }}</h3>{% if steps|selectattr('shot')|list %}{{ zoom_all() }}{% endif %}</div>
   {% if section.intro %}<p>{{ section.intro }}</p>{% endif %}
   {{ step_list(steps, label, 4) }}
 </section>
