@@ -2510,3 +2510,17 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .whatsnew-entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .8125rem; }
 .whatsnew-entry-title { margin: 2px 0 0; font-size: 1.0625rem; }
 .whatsnew-entry-help a { font-weight: 600; }
+.whatsnew-page { display: grid; gap: 20px; max-width: 880px; }
+.whatsnew-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.whatsnew-head h1 { margin-bottom: 6px; }
+.whatsnew-head .page-lede { margin: 0; }
+.whatsnew-filter { display: grid; gap: 4px; }
+.whatsnew-filter label { font-weight: 600; font-size: .875rem; }
+.whatsnew-filter-row { display: flex; gap: 8px; }
+.whatsnew-fresh { display: grid; gap: 16px; padding: 18px 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--card-shadow); }
+.whatsnew-fresh .whatsnew-entry + .whatsnew-entry { padding-top: 16px; border-top: 1px solid var(--border); }
+.whatsnew-fresh h2, .whatsnew-month h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.whatsnew-month { display: grid; gap: 12px; }
+.whatsnew-month h2 { color: var(--muted); }
+.whatsnew-card { padding: 14px 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.whatsnew-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex: none; }

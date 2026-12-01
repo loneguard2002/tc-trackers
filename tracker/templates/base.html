@@ -52,6 +52,7 @@
       {% set mine_total, mine_unread = feedback_mine_counts() %}
       {% if mine_total %}{{ nav_link('mine', 'feedback.mine', 'My feedback', 'feedback', mine_unread, 'with a new reply') }}{% endif %}
       {{ nav_link('help', 'guide.index', 'Help', 'info') }}
+      {{ nav_link('whats_new', 'whatsnew.index', "What's new", 'megaphone', whats_new_unread(), 'new since your last visit') }}
       {% set show_users = can('manage_users') %}
       {% set show_permsets = current_user.is_admin %}
       {% set show_teams = can('manage_teams') %}
