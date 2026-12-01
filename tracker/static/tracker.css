@@ -2396,10 +2396,10 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 .guide-zoom-all-icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(7, 26, 61, .18); }
 .guide-zoom-all-icon .icon { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: reduce) { .guide-zoomable .guide-shot-wrap, .guide-zoomable .guide-shot, .guide-zoom { transition: none; } }
-/* Phones only (touch screens), upright or sideways: full-width pictures, nothing to tap. A narrow or short window with a mouse keeps the zoom. */
-@media (hover: none) and (pointer: coarse) {
+/* Phones only (touch screens at most 600 px wide or 500 px tall, upright or sideways; touch tablets keep the zoom): full-width pictures, nothing to tap. A narrow or short window with a mouse keeps the zoom. */
+@media (hover: none) and (pointer: coarse) and (max-width: 600px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
   .guide-zoom, .guide-zoom-all { display: none; }
-  .guide-shot-wrap, .guide-zoomable .guide-shot-wrap.is-large { width: 100%; }
+  .guide-zoomable .guide-shot-wrap, .guide-zoomable .guide-shot-wrap.is-large { width: 100%; }
   .guide-zoomable .guide-shot, .guide-zoomable .is-large .guide-shot { width: 100%; cursor: default; }
 }
 @media (max-width: 640px) { .guide-blurb { display: none; } }
