@@ -51,6 +51,13 @@ def test_quick_start_sends_the_pdf(client, logged_in_user, monkeypatch):
     assert "tracker-quick-start-viewer.pdf" in response.headers["Content-Disposition"]
 
 
+def test_getting_started_sends_the_pdf(client, logged_in_user, monkeypatch):
+    monkeypatch.setattr(guide_views, "html_to_pdf", lambda html, wait=None: b"%PDF-fake")
+    response = client.get("/help/quick-start/start.pdf")
+    assert response.status_code == 200 and response.mimetype == "application/pdf"
+    assert "tracker-quick-start-start.pdf" in response.headers["Content-Disposition"]
+
+
 def test_help_links_to_the_open_sections_pdf(client, logged_in_user):
     html = client.get("/help?section=viewer").get_data(as_text=True)
     assert re.search(r'href="/help/quick-start/viewer\.pdf"[^>]*>\s*Download as a one-page PDF', html)
@@ -66,13 +73,14 @@ def test_print_html_is_self_contained(client, logged_in_user, monkeypatch):
     body = html.split("</style>", 1)[1]
     assert "Add the groups" in body
     assert "Needs the" in body
+    assert "<strong>Who sees it</strong>" in body
     assert "Open Help in the tracker for more: http://localhost/help" in body
     for section in ADMIN_SECTIONS:
         assert section.title not in body
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize("role", ["owner", "editor", "viewer"])
+@pytest.mark.parametrize("role", ["start", "owner", "editor", "viewer"])
 def test_each_quick_start_is_one_a4_page(client, logged_in_user, role):
     response = client.get(f"/help/quick-start/{role}.pdf")
     assert response.status_code == 200

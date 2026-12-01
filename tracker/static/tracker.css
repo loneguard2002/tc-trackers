@@ -2355,7 +2355,11 @@ textarea.code-input { text-transform: none; }  /* .code-input upper-cases a loca
 /* Help page and guide hints */
 .guide-blurb { font-weight: 400; }
 .guide-steps { margin: 12px 0 24px; padding-left: 1.5rem; }
-.guide-step { margin: 0 0 16px; }
+.guide-step { margin: 0 0 16px; scroll-margin-top: calc(var(--topbar-height) + 16px); }
+.guide-step:target { animation: guide-target 2.5s ease-out; }
+@keyframes guide-target { from { background: color-mix(in srgb, var(--warning) 25%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .guide-step:target { animation: none; } }
+.guide-points { margin: 4px 0; padding-left: 1.25rem; max-width: var(--field-text); }
 .guide-step :is(h3, h4) { margin: 0 0 4px; font-size: 1rem; }
 .guide-step p { margin: 4px 0; max-width: var(--field-text); }
 .guide-must { color: var(--warning); }

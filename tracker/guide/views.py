@@ -4,6 +4,7 @@ when stuck."""
 from __future__ import annotations
 
 import base64
+import struct
 from functools import cache
 from pathlib import Path
 
@@ -18,19 +19,27 @@ from ..models import Tracker, User
 from ..report import limits
 from ..report.render import RenderBusy, html_to_pdf
 from . import bp
-from .content import ADMIN_SECTIONS, ROLE_SECTIONS, STUCK, Section, Step, fill
+from .content import ADMIN_SECTIONS, STUCK, TAB_BLURBS, TAB_SECTIONS, Section, Step, fill, step_slug
 
 EXPORT_WAIT_SECONDS = 3  # as for the report downloads: a short wait for a conversion slot
-ROLE_BLURBS = {"owner": "Sets the tracker up", "editor": "Fills it in each week", "viewer": "Reads the report"}
 
 
 def open_section(roles: dict[int, str], tracker_role: str | None, requested: str | None) -> str:
-    """The section to open: the one asked for, else the role on the tracker, else the highest role held (``roles``)."""
-    if requested in ROLE_ORDER:
+    """The tab to open: the one asked for, else the role on the tracker, else the highest role held (``roles``), else
+    Getting started."""
+    if requested == "start" or requested in ROLE_ORDER:
         return requested
     if tracker_role in ROLE_ORDER:
         return tracker_role
-    return max(roles.values(), key=ROLE_ORDER.__getitem__, default="viewer")
+    return max(roles.values(), key=ROLE_ORDER.__getitem__, default="start")
+
+
+@cache
+def shot_size(name: str) -> tuple[int, int]:
+    """Width and height in pixels of a guide picture, read from its PNG header."""
+    header = (Path(current_app.static_folder) / "guide" / f"{name}.png").read_bytes()[:24]
+    width, height = struct.unpack(">II", header[16:24])
+    return width, height
 
 
 def visible_admin_sections(user: User) -> list[tuple[Section, list[Step]]]:
@@ -69,8 +78,8 @@ def index():
         "guide/index.html",
         page_title="How to use the tracker",
         current_page="help",
-        sections=ROLE_SECTIONS,
-        blurbs=ROLE_BLURBS,
+        sections=TAB_SECTIONS,
+        blurbs=TAB_BLURBS,
         open_key=open_section(roles, tracker_role, request.args.get("section")),
         label=tracker.group_label if tracker else None,
         tracker=tracker,
@@ -78,6 +87,8 @@ def index():
         stuck=STUCK,
         permission_names={key: value[0] for key, value in PERMISSIONS.items()},
         guide_fill=fill,
+        step_slug=step_slug,
+        guide_shot_size=shot_size,
     )
 
 
@@ -90,7 +101,7 @@ def _shot_uri(path: str) -> str:
 @login_required
 def quick_start(section: str):
     """The one-page A4 quick start for a role, in the generic words (no tracker is open here)."""
-    chosen = next((item for item in ROLE_SECTIONS if item.key == section), None)
+    chosen = next((item for item in TAB_SECTIONS if item.key == section), None)
     if chosen is None:
         abort(404)
     back = redirect(url_for("guide.index", section=section))
@@ -107,6 +118,7 @@ def quick_start(section: str):
         shot_uri=lambda name: _shot_uri(str(folder / f"{name}.png")),
         permission_names={key: value[0] for key, value in PERMISSIONS.items()},
         guide_fill=fill,
+        step_slug=step_slug,
     )
     try:
         data = html_to_pdf(html, wait=EXPORT_WAIT_SECONDS)
