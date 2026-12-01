@@ -58,7 +58,7 @@ never changes once merged.
 title: Teams: the Org chart
 area: teams
 audience: manage_teams
-help: teams-org-chart
+help: people
 announce: suggested
 pr: 147
 ---
@@ -71,7 +71,9 @@ pr: 147
 - `audience` (required): `everyone`, `admin` (administrators only), `owners` (people who are Owner on at least one
   tracker), `editors` (Editor or Owner on at least one tracker), or the name of a permission in `PERMISSIONS`
   (holders of it, and administrators).
-- `help` (optional): a Help section or step anchor; shown as "Read more in Help".
+- `help` (optional): the key of a Help section (`owner`, `editor`, `viewer`, `people`, `lists`, `trackers`,
+  `application`, `admins`, and any added later); shown as "Read more in Help ›", linking to `guide-<key>`. Sections
+  only: Help steps have no stable keys, and adding them is out of scope.
 - `announce` (optional, default `no`): `suggested`, `no`, or `internal`. Only a suggestion. `suggested` pre-ticks
   "Announce it on Home"; `internal` labels the draft "Behind the scenes" and makes Hide the suggested button.
 - `pr` (optional): shown to administrators only.
@@ -90,7 +92,8 @@ updates or re-creates a row that exists, whatever its status, so an administrato
 It runs:
 - each time Admin › What's new is opened;
 - once per scheduler cycle (`run-scheduler`), so the drafts count appears in the menu without anyone opening the page;
-- through `flask load-changes`, for the runbooks.
+- through `flask load-changes`, added to `docs/runbooks/update-server.md` after the migrations step (production
+  runs only the web service, not the scheduler, so this step is what loads drafts there).
 
 A file that fails to parse is skipped and logged; the admin page shows "1 change note could not be read: <file>".
 
@@ -107,7 +110,8 @@ Table `change_notes`:
 Columns on `users`:
 - `whats_new_seen_at` (timestamp, nullable): when they last opened What's new. Null counts as the account's
   `created_at`, so a new person does not see the whole history as unread.
-- `banner_closed_id` (int, nullable): the last announced note whose banner they closed.
+- `banner_closed_at` (timestamp, nullable): when they last closed a banner (or opened What's new). A banner shows
+  only for a note published after it. Timestamps, not note ids, because ids follow load order, not publish order.
 
 New permission `manage_whats_new`, "Manage what's new": "Edit, publish, hide and delete the change notes in
 Admin › What's new." Group: Application. The migration gives it to no set; administrators hold it as they hold all.
@@ -126,6 +130,11 @@ count as its badge ("waiting for approval").
   Save draft, Preview as a user, Hide, and a delete icon button with a confirm step.
 - Preview shows the note as it will appear on What's new, in a pop-up, without publishing.
 - Published cards add Unpublish (back to Draft) and Stop announcing. Hidden cards have Move to drafts and Delete.
+- Editing a published note: the open card shows Save changes, Preview, Unpublish and Stop announcing. Saving keeps it
+  published with the same `published_at`, so a correction goes live at once without counting as new. The person
+  saving holds `manage_whats_new`, so their save is the approval. Logged as `whats_new_edited`.
+- Publishing (from Drafts, including after Unpublish or Hide → Move to drafts) always sets `published_at` to now: a
+  note published again counts as new, shows as unread, moves to the current month, and can be announced again.
 - Every action is written to the activity log (`whats_new_published`, `whats_new_unpublished`, `whats_new_hidden`,
   `whats_new_deleted`, `whats_new_edited`, `whats_new_announce_stopped`) with area `manage_whats_new` in
   `ACTION_AREAS`.
@@ -140,14 +149,13 @@ Endpoint `whatsnew.index`, in the sidebar for every signed-in person, below Help
   `whats_new_seen_at`. Then earlier notes grouped by month. 20 months' worth at most; "Show older changes" loads the
   rest by a query string.
 - Each entry: area tag, date published, title, paragraphs, "Read more in Help ›" when a topic is set.
-- Opening the page sets `whats_new_seen_at` to now and closes any banner (sets `banner_closed_id` to the newest
-  announced note). The count clears.
+- Opening the page sets `whats_new_seen_at` and `banner_closed_at` to now. The count clears.
 - Empty state: "Nothing new yet."
 
 ## Banner on Home
 
 - On the Trackers home page only, under the header. One banner: the newest published note with `announce` true,
-  `announce_until` in the future, visible to this person, and newer than `banner_closed_id`.
+  `announce_until` in the future, visible to this person, and `published_at` after their `banner_closed_at`.
 - Text: "New: <title>." plus "See what changed ›" (opens What's new) and a close button (44 px, aria-label "Close
   this announcement"). Closing posts to `whatsnew.close_banner` and returns to Home; no JavaScript needed.
 - `announce_until` is set to publish time + 14 days.
@@ -184,6 +192,9 @@ One function, `can_see(user, note)`, used by the page, the count and the banner:
 6. Body text is plain text, not Markdown.
 7. A new `manage_whats_new` permission rather than tying it to administrators only.
 8. The sidebar placement (the app has a sidebar, not the top menu drawn on the mock-up).
+9. Editing a published note goes live at once; publishing again (after Unpublish or Hide) counts as new.
+10. The Help link points to whole Help sections only, picked from a drop-down of section keys.
+11. The banner and unread checks compare publish times, not note ids.
 
 ## Left to the builder
 
