@@ -69,3 +69,9 @@ Minor findings from the final review of PR #161 (none changes who sees a note):
 - A "blank" line holding spaces does not start a new paragraph. Split on `\n[ \t]*\n`.
 - A title ending in "." or "?" shows a double stop in the banner ("New: Foo?."). Strip the title's closing punctuation first.
 - The table in the `tracker/activity/scope.py` docstring has no What's new row.
+
+Minor findings from the review of the Help topics change in PR #163:
+
+- The Help topic picker in Admin › What's new shows only the step's title once chosen; its section shows only while the list is open. Show "Section › Step" as the chosen value (`tracker/templates/whatsnew/_note_card.html`).
+- `help_topic_url` (`tracker/guide/links.py`) sends an unknown topic, or a step that no longer exists, to `/help#<topic>` without a word. Fall back to the top of Help and log a warning, so a renamed step shows up.
+- `help_topics()` (`tracker/whatsnew/notes.py`) tells a whole-section choice apart by its title "Whole section". Mark it with a flag or a named constant instead, so a step with that title cannot be mistaken for it.
