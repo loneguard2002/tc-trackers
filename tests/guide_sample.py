@@ -63,6 +63,11 @@ WEEKLY_COMPLETIONS = {
 }
 # The week in progress: (day, site, quantity).
 THIS_WEEK = ((date(2026, 10, 12), 0, 8), (date(2026, 10, 13), 1, 7))
+# Two more trackers for Home: (name, baseline, status, planned completion, completions per finished week, headline).
+EXTRA_TRACKERS = (
+    ("Meeting room screens", 60, "Green", date(2026, 11, 20), 9, "All rooms on plan; two to fit."),
+    ("Printer replacement", 80, "Red", date(2026, 11, 6), 3, "Delivery of the new printers is late."),
+)
 CREATED_AT = datetime(2026, 9, 1, 9, 0, tzinfo=timezone.utc)  # when the sample trackers were set up
 # Example email server settings for the Email settings picture: made-up values only, never a real server.
 SMTP_SETTINGS = {
@@ -129,8 +134,13 @@ SHOTS: dict[str, Shot] = {
     "admin-lists": Shot("admin", "/admin/regions", ".list-page"),
     "admin-import": Shot("admin", "/import", "#main-content > .settings"),
     "admin-archive": Shot("admin", "/trackers/{tracker}/settings", "#archive"),
-    # The Viewer reaches every sample tracker (through the region), so Home reads as it does with See every tracker.
-    "admin-all-trackers": Shot("viewer", "/", ".home-head", ".tracker-cards"),
+    # The Viewer reaches every sample tracker (through the region), so Home shows all four.
+    "start-home-cards": Shot("viewer", "/", ".home-head", ".tracker-cards"),
+    "start-home-list": Shot("viewer", "/?layout=list", "[data-home-list]"),
+    "start-home-tools": Shot("viewer", "/", "[data-home-tools]"),
+    "start-feedback": Shot("viewer", "/feedback/new", ".feedback-page"),
+    # Shown as the administrator, who holds Archive trackers, so the Archive part appears under the other two.
+    "owner-settings": Shot("admin", "/trackers/{tracker}/settings", "#schedule", "#archive"),
     # The mail server part only: the rest of the page holds addresses the sample does not set.
     "admin-smtp": Shot(
         "admin", "/admin/smtp", "section[aria-labelledby=section-server]", "section[aria-labelledby=section-auth]"
@@ -276,10 +286,57 @@ def build_sample(db: Session) -> Sample:
                 updated_at=datetime(written.year, written.month, written.day, 15, tzinfo=timezone.utc),
             )
         )
+    _extra_trackers(db, owner, editor, line, region)
     db.add(Recipient(tracker_id=tracker.id, email=viewer.email, name=viewer.full_name))
     _administration(db, owner, editor, viewer, admin, tracker, region, entries)
     db.commit()
     return Sample(owner, editor, viewer, admin, tracker, empty, sites[0], region)
+
+
+def _extra_trackers(db: Session, owner: User, editor: User, line: BusinessLine, region: Region) -> None:
+    """Two small trackers, one Green and ahead and one Red and late, so Home shows colours, a forecast and a sort."""
+    for name, baseline, rag, planned, weekly, headline in EXTRA_TRACKERS:
+        tracker = _tracker(db, name, owner, line, region)
+        db.add(TrackerRole(user_id=owner.id, tracker_id=tracker.id, role="owner"))
+        site = Group(
+            tracker_id=tracker.id,
+            name="All sites",
+            baseline=baseline,
+            rag=rag,
+            planned_completion=planned,
+            sort_order=1,
+        )
+        db.add(site)
+        db.flush()
+        week = FIRST_WEEK
+        while week <= LAST_WEEK:
+            db.add(Week(tracker_id=tracker.id, week_ending=week, target=WEEKLY_TARGET // 4))
+            week += timedelta(days=7)
+        for ending in WEEKLY_COMPLETIONS:
+            day = ending - timedelta(days=2)
+            db.add(
+                CompletionEntry(
+                    tracker_id=tracker.id,
+                    group_id=site.id,
+                    entry_date=day,
+                    week_ending=ending,
+                    quantity=weekly,
+                    created_by=editor.id,
+                    created_at=_at(day, 10),
+                )
+            )
+        for ending in WEEKLY_COMPLETIONS:
+            db.add(
+                ReportInput(
+                    tracker_id=tracker.id,
+                    week_ending=ending,
+                    status=rag,
+                    headline=headline if ending == date(2026, 10, 9) else "",
+                    decisions="",
+                    prepared_by=editor.id,
+                    updated_at=_at(ending, 15),
+                )
+            )
 
 
 def _at(day: date, hour: int) -> datetime:

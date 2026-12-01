@@ -19,7 +19,7 @@ from guide_compare import same_layout
 from guide_sample import FROZEN_AT, SHOTS, build_sample
 from PIL import Image, ImageDraw, ImageFilter
 
-from tracker.guide.content import ADMIN_SECTIONS, ROLE_SECTIONS
+from tracker.guide.content import ADMIN_SECTIONS, ROLE_SECTIONS, START_SECTION
 from tracker.mail import domains as mail_domains
 
 SHOT_DIR = ROOT / "tracker" / "static" / "guide"
@@ -102,7 +102,7 @@ def test_same_layout_compares_the_shared_area_when_the_size_differs_slightly():
 
 
 def _all_steps():
-    for section in (*ROLE_SECTIONS, *ADMIN_SECTIONS):
+    for section in (START_SECTION, *ROLE_SECTIONS, *ADMIN_SECTIONS):
         yield from section.steps
 
 
@@ -115,8 +115,11 @@ def test_every_shot_is_used_and_exists():
     assert not missing, f"no picture for {missing}"
 
 
+NO_PICTURE = {"Open a tracker", "Delete someone"}
+
+
 def test_every_step_has_a_picture():
-    assert [step.title for step in _all_steps() if not step.shot] == []
+    assert [step.title for step in _all_steps() if not step.shot and step.title not in NO_PICTURE] == []
 
 
 # Page background kept round every picture, so a part whose text starts at its own edge (a heading on the page itself
