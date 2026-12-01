@@ -11,12 +11,13 @@ h1 { font-size: 17px; margin: 0 0 3px; }
 .qs-intro { margin: 0 0 6px; }
 .qs-reads { width: 100%; border-collapse: collapse; margin: 0 0 6px; font-size: 10px; }
 .qs-reads th, .qs-reads td { text-align: left; vertical-align: top; padding: 2px 6px; border-bottom: 1px solid #ccc; }
+.qs-reads tbody th { color: inherit; font-size: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; }
 .qs-steps { list-style: none; margin: 0; padding: 0; }
 .qs-step { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-top: 1px solid #ccc; break-inside: avoid; }
 .qs-text { flex: 1 1 0; min-width: 0; }
 .qs-text h2 { font-size: 12px; margin: 0 0 2px; }
 .qs-text p { margin: 0 0 2px; }
-.qs-frame { flex: 0 0 90mm; height: 42mm; overflow: hidden; border: 1px solid #999; }
+.qs-frame { flex: 0 0 90mm; height: auto; max-height: 70mm; overflow: hidden; border: 1px solid #999; }
 .qs-frame img { display: block; width: 100%; }
 .qs-foot { margin: 6px 0 0; color: #555; font-size: 10px; }
   </style>
@@ -48,6 +49,6 @@ h1 { font-size: 17px; margin: 0 0 3px; }
   </li>
   {% endfor %}
 </ol>
-<p class="qs-foot">Open Help in the tracker for more.</p>
+<p class="qs-foot">Open Help in the tracker for more: {{ url_for('guide.index', _external=True) }}</p>
 </body>
 </html>
