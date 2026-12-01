@@ -32,6 +32,7 @@ from .feedback import service as feedback_service
 from .feedback import settings as feedback_settings
 from .formatting import register_filters
 from .guide import bp as guide_bp
+from .guide.links import help_link
 from .importer import bp as importer_bp
 from .lists import bp as lists_bp
 from .lists.region_colours import region_colour
@@ -135,6 +136,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     # What each tracker role can do (trackers/_role_guide.html), from one list of rows.
     app.jinja_env.globals["role_guide_rows"] = role_guide_rows
     app.jinja_env.globals["role_guide_notes"] = ROLE_NOTES
+    app.jinja_env.globals["help_link"] = help_link  # the top bar's "Help with this page" link
     app.jinja_env.globals["region_colour"] = region_colour  # a region code's colour, 1 to 8
     if app.config.get("TESTING"):
         app.jinja_env.undefined = StrictUndefined
@@ -185,7 +187,9 @@ def create_app(overrides: dict | None = None) -> Flask:
     def handle_http_error(error: HTTPException):
         status = error.code or 500
         title = ERROR_TITLES.get(status, "Something went wrong")
-        return render_template("error.html", status=status, title=title, message=error.description), status
+        return render_template(
+            "error.html", status=status, title=title, message=error.description, no_help_link=True
+        ), status
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error: Exception):
@@ -195,7 +199,9 @@ def create_app(overrides: dict | None = None) -> Flask:
         except Exception:
             app.logger.exception("The session could not be rolled back")
         message = "An unexpected error occurred. Please try again."
-        return render_template("error.html", status=500, title="Something went wrong", message=message), 500
+        return render_template(
+            "error.html", status=500, title="Something went wrong", message=message, no_help_link=True
+        ), 500
 
     return app
 
