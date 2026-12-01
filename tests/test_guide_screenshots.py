@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import os
+import random
 from datetime import timedelta
 
 import pytest
@@ -16,7 +17,7 @@ import time_machine
 from conftest import ROOT, browser_sign_in
 from guide_compare import same_layout
 from guide_sample import FROZEN_AT, SHOTS, build_sample
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from tracker.guide.content import ADMIN_SECTIONS, ROLE_SECTIONS
 from tracker.mail import domains as mail_domains
@@ -25,6 +26,8 @@ SHOT_DIR = ROOT / "tracker" / "static" / "guide"
 OUT_OF_DATE = "Guide screenshots are out of date: run GUIDE_SCREENSHOTS=update pytest -m guide"
 # The report's glance chart draws its lines over about two seconds; the picture waits until they are drawn.
 CHART_SETTLE_MS = 4000
+# Wide enough that no pictured table or row of buttons is cut off at the right.
+VIEWPORT_WIDTH = 1440
 
 
 def _png(image: Image.Image) -> bytes:
@@ -55,6 +58,49 @@ def test_same_layout_tolerates_font_noise_but_not_moves():
     assert not same_layout(_png(expected), _png(_blocks(height=320)))
 
 
+def _page() -> Image.Image:
+    """A made-up 1000 x 1400 page of cards, each with a heading and lines of text, drawn at twice the size and scaled
+    down so the edges are smoothed as on a screen."""
+    large = Image.new("RGB", (2000, 2800), (245, 247, 250))
+    draw = ImageDraw.Draw(large)
+    for row in range(6):
+        for column in range(3):
+            left, top = 40 + column * 640, 40 + row * 460
+            draw.rectangle((left, top, left + 600, top + 420), fill="white", outline=(200, 205, 215), width=2)
+            draw.rectangle((left + 30, top + 30, left + 400, top + 60), fill=(30, 30, 30))
+            for line in range(8):
+                y = top + 100 + line * 36
+                draw.rectangle((left + 30, y, left + 130 + (line * 53 + column * 97) % 420, y + 14), fill=(90, 90, 90))
+    return large.resize((1000, 1400), Image.Resampling.LANCZOS)
+
+
+def test_same_layout_catches_one_block_gone_from_a_large_picture():
+    expected = _page()
+    gone = expected.copy()
+    gone.paste((255, 255, 255), (400, 600, 520, 660))  # 120 x 60 pixels of one card blanked out
+    assert not same_layout(_png(expected), _png(gone))
+
+
+def test_same_layout_tolerates_blur_and_scattered_pixels_on_a_large_picture():
+    expected = _page()
+    assert same_layout(_png(expected), _png(expected.filter(ImageFilter.GaussianBlur(0.6))))
+    scattered = expected.copy()
+    pick = random.Random(1)
+    for _ in range(expected.width * expected.height // 100):  # one pixel in a hundred drawn in another colour
+        scattered.putpixel((pick.randrange(expected.width), pick.randrange(expected.height)), (255, 0, 255))
+    assert same_layout(_png(expected), _png(scattered))
+
+
+def test_same_layout_compares_the_shared_area_when_the_size_differs_slightly():
+    expected = _page()
+    taller = Image.new("RGB", (expected.width, expected.height + 3), "white")
+    taller.paste(expected, (0, 0))
+    assert same_layout(_png(expected), _png(taller))
+    moved_down = Image.new("RGB", taller.size, "white")
+    moved_down.paste(expected, (0, 3))
+    assert not same_layout(_png(expected), _png(moved_down))
+
+
 def _all_steps():
     for section in (*ROLE_SECTIONS, *ADMIN_SECTIONS):
         yield from section.steps
@@ -68,10 +114,26 @@ def test_every_shot_is_used_and_exists():
     assert not missing, f"no picture for {missing}"
 
 
+@pytest.fixture
+def uk_browser():
+    """A Chromium whose own language is British English, so date boxes read 14/10/2026: the context's locale sets the
+    page's language only. Linux Chromium takes its language from ``LANG``; ``--lang`` does it elsewhere."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        chromium = playwright.chromium.launch(
+            args=["--lang=en-GB"], env={**os.environ, "LANG": "en_GB.UTF-8", "LANGUAGE": "en_GB"}
+        )
+        try:
+            yield chromium
+        finally:
+            chromium.close()
+
+
 @pytest.mark.guide
 @pytest.mark.browser
 @pytest.mark.parametrize("name", SHOTS)
-def test_guide_screenshot(name, app, db, live_server, browser, monkeypatch):
+def test_guide_screenshot(name, app, db, live_server, uk_browser, monkeypatch):
     shot = SHOTS[name]
     # The Email tab lists the domains mail may go to; the pictures show a made-up one only.
     monkeypatch.setattr(mail_domains, "DEFAULT_DOMAINS", ("example.com",))
@@ -80,8 +142,11 @@ def test_guide_screenshot(name, app, db, live_server, browser, monkeypatch):
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=3650)
     with time_machine.travel(FROZEN_AT, tick=True):
         sample = build_sample(db)
-        context = browser.new_context(
-            viewport={"width": 1280, "height": 900}, color_scheme="light", locale="en-GB", timezone_id="Europe/London"
+        context = uk_browser.new_context(
+            viewport={"width": VIEWPORT_WIDTH, "height": 900},
+            color_scheme="light",
+            locale="en-GB",
+            timezone_id="Europe/London",
         )
         try:
             page = context.new_page()
@@ -92,7 +157,7 @@ def test_guide_screenshot(name, app, db, live_server, browser, monkeypatch):
             # As tall as the page, so a bar that sticks to the bottom of the window (Save targets, for one) sits at the
             # end of the page instead of across the part pictured.
             height = page.evaluate("document.documentElement.scrollHeight")
-            page.set_viewport_size({"width": 1280, "height": max(900, height)})
+            page.set_viewport_size({"width": VIEWPORT_WIDTH, "height": max(900, height)})
             if page.locator(".chart-host").count():
                 page.wait_for_selector(".chart-host :is(svg, canvas)")
                 page.wait_for_timeout(CHART_SETTLE_MS)

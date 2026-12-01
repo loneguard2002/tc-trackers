@@ -25,9 +25,10 @@ KEEP_REQUESTS = timedelta(hours=1)
 LOCK_SPACE = 0x6578  # the first key of the advisory lock; the person's id is the second
 
 
-def limit_message(per_minute: int) -> str:
-    reports = "report" if per_minute == 1 else "reports"
-    return f"You have downloaded {per_minute} {reports} in the last minute. Wait a minute, then try again."
+def limit_message(per_minute: int, noun: str = "report") -> str:
+    """The refusal shown over the limit; ``noun`` names what was downloaded, in the singular."""
+    things = noun if per_minute == 1 else f"{noun}s"
+    return f"You have downloaded {per_minute} {things} in the last minute. Wait a minute, then try again."
 
 
 def load_per_minute(db: Session) -> int:

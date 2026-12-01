@@ -1,6 +1,6 @@
 """Fictional sample data for the guide's screenshots, and the screenshots taken of it.
 
-Every name here is made up: a cabling tracker counted by site, and four sample people at example.com. Nothing real
+Every name here is made up: a cabling tracker counted by site, and five sample people at example.com. Nothing real
 ever appears in a picture.
 """
 
@@ -75,7 +75,7 @@ SHOTS: dict[str, Shot] = {
     "owner-new-tracker": Shot("admin", "/trackers/new", "form.tracker-wizard"),
     "owner-groups": Shot("owner", "/trackers/{tracker}/groups", "section[aria-labelledby=section-groups]"),
     "owner-targets": Shot("owner", "/trackers/{tracker}/targets", "section[aria-labelledby=section-targets]"),
-    "owner-access": Shot("admin", "/trackers/{tracker}/roles", "#section-access"),
+    "owner-access": Shot("admin", "/trackers/{tracker}/roles", "#section-give"),
     "owner-email": Shot("owner", "/trackers/{tracker}/mail", "#recipients"),
     "editor-entry": Shot("editor", "/trackers/{tracker}/entries", "form.quick-add"),
     "editor-group-status": Shot(
@@ -125,6 +125,7 @@ def build_sample(db: Session) -> Sample:
     editor = _person(db, "Sample Editor")
     viewer = _person(db, "Sample Viewer")
     admin = _person(db, "Sample Administrator", is_admin=True)
+    _person(db, "Sample Newcomer")  # no role yet, so the Access tab has someone to give one to
     line = BusinessLine(name="Facilities")
     region = Region(code="EMEA", name="Europe, Middle East and Africa")
     db.add_all([line, region])

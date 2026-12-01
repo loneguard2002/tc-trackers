@@ -28,9 +28,9 @@ The CI workflow is kept in `ci/github-ci.yml`; after cloning, move it to `.githu
 
 ## Guide screenshots
 
-The Help page shows screenshots of the app, in `tracker/static/guide/`. They are taken in a browser from made-up sample data (`tests/guide_sample.py`: the "Office cabling refresh" tracker and four Sample people at example.com), with the clock frozen on 14 October 2026 so the dates never change. Nothing real ever appears in them.
+The Help page shows screenshots of the app, in `tracker/static/guide/`. They are taken in a browser from made-up sample data (`tests/guide_sample.py`: the "Office cabling refresh" tracker and five Sample people at example.com), with the clock frozen on 14 October 2026 so the dates never change. Nothing real ever appears in them.
 
-- `pytest -m guide` is the check: it takes each picture again and fails with "Guide screenshots are out of date" when a pictured screen's layout has changed (a block moved, grew or went). A few pixels of font smoothing do not count.
+- `pytest -m guide` is the check: it takes each picture again and fails with "Guide screenshots are out of date" when a pictured screen's layout has changed. It compares the new picture with the saved one in 32-pixel squares and fails when any square has changed by more than a sliver: a block, button, badge, column or line of text that moved, grew, went or swapped places, or a picture more than 4 pixels wider or taller. Lighter edits are caught too, such as a changed heading or a removed chart legend. Softer letter edges from different font smoothing do not count, and neither do pale backgrounds and borders on their own: a box that moves is caught by the text inside it.
 - `GUIDE_SCREENSHOTS=update pytest -m guide` takes the pictures again and saves them over the old ones.
 
 Any change that touches templates, styles or the pictured screens runs the check; when it fails, refresh the pictures, look at them, and commit the new PNGs with the change. The check needs Postgres and Playwright's Chromium, as the other browser tests do.

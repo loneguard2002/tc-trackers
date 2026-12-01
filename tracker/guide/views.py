@@ -97,7 +97,7 @@ def quick_start(section: str):
     db = get_session()
     per_minute = limits.load_per_minute(db)
     if not limits.allow(db, current_user().id, per_minute):
-        flash(limits.limit_message(per_minute), "warning")
+        flash(limits.limit_message(per_minute, "file"), "warning")
         return back
     folder = Path(current_app.static_folder) / "guide"
     html = render_template(
