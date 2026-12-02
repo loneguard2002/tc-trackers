@@ -885,6 +885,18 @@ def test_glance_tick_labels_by_length():
     assert [t for t in long if t][:3] == ["Oct\n2026", "Jan\n2027", "Apr"]
 
 
+def test_glance_tick_labels_name_only_years_on_a_very_long_forecast():
+    from tracker.report.charts import glance_tick_labels, glance_ticks
+
+    low = date(2026, 9, 4)
+    seven = [t for t in glance_tick_labels(low, low + timedelta(weeks=399)) if t]  # 400 weeks: each January's year
+    assert seven == [str(year) for year in range(2027, 2035)]  # to April 2034
+    thirty = [t for t in glance_tick_labels(low, low + timedelta(weeks=1559)) if t]  # 30 years: every second year
+    assert thirty == [str(year) for year in range(2028, 2057, 2)] and len(thirty) <= 25
+    ticks, labels = glance_ticks(low, low + timedelta(weeks=399))
+    assert labels == seven and ticks[0] == date(2027, 1, 1)
+
+
 def test_classic_and_email_pictures_name_the_year_past_a_year():
     from tracker.report.charts import date_format
 

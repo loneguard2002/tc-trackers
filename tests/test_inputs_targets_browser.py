@@ -379,6 +379,16 @@ def test_an_invalid_value_in_a_folded_month_opens_it_on_save(page, live_server, 
     assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
 
 
+def test_the_fold_line_says_show_when_closed_and_hide_when_open(page, live_server, long_editor):
+    page.goto(f"{live_server}/trackers/{long_editor.id}/targets")
+    summary = page.locator("[data-finished-fold] > summary")
+    expect(summary).to_have_text(re.compile(r"^Show \d+ finished months?$"), use_inner_text=True)
+    summary.click()
+    expect(summary).to_have_text(re.compile(r"^Hide \d+ finished months?$"), use_inner_text=True)
+    summary.click()
+    expect(summary).to_have_text(re.compile(r"^Show \d+ finished months?$"), use_inner_text=True)
+
+
 def test_the_notes_panel_edit_opens_a_folded_month(page, live_server, long_editor, db):
     db.add(Week(tracker_id=long_editor.id, week_ending=LONG_FIRST, target=None, note="Kick-off week"))
     db.commit()

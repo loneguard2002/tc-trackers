@@ -165,10 +165,13 @@
 
   // The tick labels by the chart's length, the rule and the values of glance_tick_labels in report/charts.py: every
   // week up to 30 weeks, every second week up to 60 (each with the month under the first of a new month), then the
-  // first week of each month as the month name (the year under it on January and on the first label), then quarters.
+  // first week of each month as the month name (the year under it on January and on the first label), then quarters,
+  // then past six years January alone as the year, every few years so that at most 25 show.
   var GLANCE_EVERY_WEEK_MAX = 30;
   var GLANCE_EVERY_SECOND_MAX = 60;
   var GLANCE_MONTHLY_MAX = 110;
+  var GLANCE_QUARTERLY_MAX = 330;
+  var GLANCE_YEAR_LABELS = 25;
   var QUARTER_MONTHS = ["Jan", "Apr", "Jul", "Oct"];
 
   function weekTick(low, high) {
@@ -184,6 +187,10 @@
         return index === 0 || dateParts(dayIso(value - 7 * step)).month !== d.month ? day + "\n" + d.month : day;
       }
       if (!monthStart(value, index)) return "";
+      if (count > GLANCE_QUARTERLY_MAX) {
+        var yearStep = Math.ceil(count / (52 * GLANCE_YEAR_LABELS));
+        return d.month === "Jan" && Number(d.year) % yearStep === 0 ? d.year : "";
+      }
       if (count > GLANCE_MONTHLY_MAX && QUARTER_MONTHS.indexOf(d.month) < 0) return "";
       return value === firstShown(low, high) || d.month === "Jan" ? d.month + "\n" + d.year : d.month;
     };

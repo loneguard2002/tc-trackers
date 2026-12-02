@@ -633,7 +633,7 @@ def test_finished_months_fold_and_open_after_a_refused_save(
     html = client.get(f"/trackers/{tracker.id}/targets").get_data(as_text=True)
     assert html.count("data-finished-fold") == 1
     fold = html[html.index("data-finished-fold") : html.index("</details>")]
-    assert "Show 3 finished months" in fold and 'id="target-2026-11-27"' in fold
+    assert "Show 3 finished months" in fold and "Hide 3 finished months" in fold and 'id="target-2026-11-27"' in fold
     assert 'id="target-2026-12-04"' not in fold and '<details class="target-finished" data-finished-fold>' in html
     refused = post(client, f"/trackers/{tracker.id}/targets", {"target-2026-09-04": "-1"})
     assert refused.status_code == 400

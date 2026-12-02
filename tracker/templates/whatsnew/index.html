@@ -9,13 +9,13 @@
     <form class="whatsnew-filter" method="get" action="{{ url_for('whatsnew.index') }}">
       <label for="whatsnew-area">Area</label>
       <div class="whatsnew-filter-row">
-        <select class="field-s" id="whatsnew-area" name="area">
+        <select class="field-s" id="whatsnew-area" name="area" data-autosubmit>
           <option value="">All areas</option>
           {% for key, name in areas.items() %}<option value="{{ key }}"{% if key == area %} selected{% endif %}>{{ name }}</option>{% endfor %}
         </select>
         {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
         <input type="hidden" name="since" value="{{ since }}">
-        <button class="button" type="submit">Show</button>
+        <button class="button" type="submit" data-autosubmit-fallback>Show</button>
       </div>
     </form>
   </div>

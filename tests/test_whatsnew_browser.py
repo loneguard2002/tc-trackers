@@ -3,6 +3,7 @@ the count and the note (database, browser)."""
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -60,3 +61,12 @@ def test_narrow_screens_do_not_scroll_sideways(browser, live_server, user_factor
     for path in ("/admin/whats-new", "/admin/whats-new?edit=1", "/whats-new"):
         page.goto(f"{live_server}{path}")
         assert page.evaluate("document.documentElement.scrollWidth") <= 375, path
+
+
+def test_choosing_an_area_filters_at_once(page, live_server, user_factory):
+    browser_sign_in(page, live_server, user_factory())
+    page.goto(f"{live_server}/whats-new")
+    expect(page.locator(".whatsnew-filter").get_by_role("button", name="Show")).to_be_hidden()
+    page.select_option("#whatsnew-area", "teams")
+    expect(page).to_have_url(re.compile(r"area=teams"))
+    expect(page.locator("#whatsnew-area")).to_have_value("teams")

@@ -191,3 +191,9 @@ def test_the_weeks_strip_fits_a_phone_at_two_years(
     widths = page.locator(".wizard-week").evaluate_all("els => els.map(e => e.getBoundingClientRect().width)")
     assert len(widths) == 104 and min(widths) >= 1
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    page.set_viewport_size({"width": 320, "height": 700})  # the narrowest phone: one row a year
+    tops = page.locator(".wizard-week").evaluate_all("els => els.map(e => e.getBoundingClientRect().top)")
+    widths = page.locator(".wizard-week").evaluate_all("els => els.map(e => e.getBoundingClientRect().width)")
+    assert len(set(tops[:52])) == 1 and len(set(tops[52:])) == 1 and tops[52] > tops[0]
+    assert min(widths) >= 3
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
