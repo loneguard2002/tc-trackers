@@ -140,7 +140,7 @@ def create_app(overrides: dict | None = None) -> Flask:
 
         def unread() -> int:
             person = current_user()
-            if not person:
+            if not isinstance(person, User):  # nobody signed in, or a template test's stand-in with no visit times
                 return 0
             try:
                 return whatsnew_service.unread_count(get_session(), person)

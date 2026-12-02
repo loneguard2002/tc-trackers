@@ -1,7 +1,9 @@
 """Who sees each published change note, the unread count beside What's new, the drafts count beside Admin › What's
 new, and the one banner on Home.
 
-Visibility is worked out in Python over the published notes: the table stays small (a few notes per release).
+Visibility is worked out in Python over the published notes: the table stays small (a few notes per release). The
+count and the banner ask the database only for notes newer than the person's last visit or last closed banner, so a
+page usually costs one query that finds nothing; what the person holds is then worked out at most once per request.
 """
 
 from __future__ import annotations
@@ -9,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from flask import g, has_request_context
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -38,9 +41,16 @@ class Reach:
 
 
 def reach(session: Session, user: User) -> Reach:
-    roles = tracker_roles(session, user)
-    best = max((ROLE_ORDER[role] for role in roles.values()), default=0)
-    return Reach(user.is_admin and user.status == "active", user_permissions(session, user), best)
+    """What the person holds. An active administrator sees every note, so nothing is asked of the database; anyone
+    else's roles and permissions are worked out once per request (the menu count and the Home banner share them)."""
+    if user.is_admin and user.status == "active":
+        return Reach(True, frozenset(), ROLE_ORDER["owner"])
+    cache = g.setdefault("whats_new_reach", {}) if has_request_context() else {}
+    if user.id not in cache:
+        roles = tracker_roles(session, user)
+        best = max((ROLE_ORDER[role] for role in roles.values()), default=0)
+        cache[user.id] = Reach(False, user_permissions(session, user), best)
+    return cache[user.id]
 
 
 def can_see(session: Session, user: User, audience: str) -> bool:
@@ -65,11 +75,16 @@ def seen_since(user: User) -> datetime:
 
 
 def unread_count(session: Session, user: User) -> int:
-    notes = visible_published(session, user)  # first: with nothing published, nothing about the person is read
-    if not notes:
+    """Published notes since the person's last visit that they may see. Only the new notes are fetched, and what the
+    person holds is read only when there are some."""
+    query = select(ChangeNote.audience).where(
+        ChangeNote.status == "published", ChangeNote.published_at > seen_since(user)
+    )
+    audiences = session.scalars(query).all()
+    if not audiences:
         return 0
-    since = seen_since(user)
-    return sum(1 for note in notes if note.published_at > since)
+    person = reach(session, user)
+    return sum(1 for audience in audiences if person.includes(audience))
 
 
 def drafts_count(session: Session) -> int:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import event
+
 from tracker.models import ChangeNote
 from tracker.whatsnew import service
 
@@ -122,3 +124,62 @@ def test_close_banner_does_not_clear_unread(db, user_factory):
     db.commit()
     assert service.current_banner(db, person, NOW + timedelta(minutes=2)) is None
     assert service.unread_count(db, person) == 1
+
+
+class QueryCounter:
+    """Counts the SQL statements sent through the session's engine while active."""
+
+    def __init__(self, db):
+        self.engine = db.get_bind()
+        self.statements: list[str] = []
+
+    def _count(self, _conn, _cursor, statement, *_args):
+        self.statements.append(statement)
+
+    def __enter__(self):
+        event.listen(self.engine, "before_cursor_execute", self._count)
+        return self
+
+    def __exit__(self, *_exc):
+        event.remove(self.engine, "before_cursor_execute", self._count)
+
+
+def test_unread_count_with_nothing_new_is_one_query(db, user_factory):
+    person = _person(user_factory)
+    _note(db, "read-already", published_at=NOW - timedelta(days=3))
+    person.whats_new_seen_at = NOW - timedelta(days=1)
+    db.commit()
+    with QueryCounter(db) as counter:
+        assert service.unread_count(db, person) == 0
+    assert len(counter.statements) == 1
+
+
+def test_unread_count_reads_roles_only_when_something_is_new(db, user_factory):
+    person = _person(user_factory)
+    _note(db, "new", published_at=NOW)
+    with QueryCounter(db) as counter:
+        assert service.unread_count(db, person) == 1
+    assert len(counter.statements) > 1
+
+
+def test_an_administrators_reach_needs_no_queries(db, user_factory):
+    admin = _person(user_factory, is_admin=True)
+    with QueryCounter(db) as counter:
+        person = service.reach(db, admin)
+    assert counter.statements == []
+    assert person.includes("admin") and person.includes("manage_teams") and person.includes("owners")
+
+
+def test_reach_is_worked_out_once_per_request(app, db, user_factory, tracker_factory, grant):
+    person = _person(user_factory)
+    grant(person, tracker_factory(), "owner")
+    with app.test_request_context("/"):
+        first = service.reach(db, person)
+        with QueryCounter(db) as counter:
+            second = service.reach(db, person)
+        assert counter.statements == []
+        assert second == first and first.includes("owners")
+    with app.test_request_context("/"):  # a new request works it out again
+        with QueryCounter(db) as counter:
+            service.reach(db, person)
+        assert counter.statements

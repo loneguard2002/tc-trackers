@@ -60,7 +60,6 @@ Agreed with the What's new design (1 Dec 2026, `docs/superpowers/specs/2026-12-0
 
 Minor findings from the final review of PR #161 (none changes who sees a note):
 
-- Every page runs the role and permission queries for the unread count once any note is published, and Home runs them again for the banner. Filter `published_at > since` in SQL, skip `tracker_roles` for administrators, and cache the result per request.
 - The loader parses every file in `changes/` and runs one insert per file on each scheduler cycle and each admin page open; identity values skip, and a broken file logs a warning every cycle. Read the existing keys first and parse only new files.
 - In the open card, Unpublish and Hide submit the edit form: an empty title blocks them in the browser, and typed edits are dropped without a word. Add `formnovalidate` and say that unsaved edits are discarded; the delete link drops them too.
 - Opening a hidden note by a typed `?edit=` address shows Hide, which returns a 409 page. Show Move to drafts there instead.
