@@ -86,3 +86,9 @@ def test_a_later_announcement_shows_after_closing(client, db, reader):
     post(client, "/whats-new/banner/close")
     _announced(db, key="second", title="Second change", published_at=datetime.now(timezone.utc))
     assert "New: Second change." in text_of(client.get("/"))
+
+
+def test_a_title_ending_in_punctuation_gets_no_second_stop(client, db, reader):
+    _announced(db, title="Can you see the Org chart?")
+    page = text_of(client.get("/"))
+    assert "New: Can you see the Org chart?</strong>" in page

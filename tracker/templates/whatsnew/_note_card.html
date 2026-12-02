@@ -70,12 +70,18 @@
       <a class="button" href="{{ url_for('whatsnew.admin', tab=tab) }}#note-{{ note.id }}">Cancel</a>
       <span class="note-actions-gap"></span>
       {% if note.status == 'published' %}
-      <button class="button" type="submit" formaction="{{ url_for('whatsnew.unpublish', note_id=note.id) }}">Unpublish</button>
+      {% if announcing %}<button class="button" type="submit" formaction="{{ url_for('whatsnew.stop_announcing', note_id=note.id) }}" formnovalidate>Stop announcing</button>{% endif %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.unpublish', note_id=note.id) }}" formnovalidate>Unpublish</button>
       {% else %}
-      <button class="button" type="submit" formaction="{{ url_for('whatsnew.hide', note_id=note.id) }}">Hide</button>
+      {% if note.status == 'hidden' %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.to_drafts', note_id=note.id) }}" formnovalidate>Move to drafts</button>
+      {% else %}
+      <button class="button" type="submit" formaction="{{ url_for('whatsnew.hide', note_id=note.id) }}" formnovalidate>Hide</button>
+      {% endif %}
       <a class="button icon-button note-delete" href="{{ url_for('whatsnew.admin', confirm=note.id) }}#note-{{ note.id }}" aria-label="Delete this note" title="Delete">{{ icon('trash') }}</a>
       {% endif %}
     </div>
+    <p class="field-help note-actions-help">The buttons after Cancel do not save what you typed. Save first to keep it.</p>
   </form>
 
   {% else %}

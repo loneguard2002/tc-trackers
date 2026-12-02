@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from flask import url_for
 
 from ..auth.roles import ROLE_ORDER, tracker_roles
@@ -9,6 +11,8 @@ from ..db import get_session
 from ..models import Tracker, User
 from .content import ADMIN_SECTIONS, ROLE_SECTIONS, START_SECTION, TAB_SECTIONS, step_slug
 from .views import open_section, visible_admin_sections
+
+logger = logging.getLogger(__name__)
 
 
 def help_link(endpoint: str | None, user: User | None, tracker: Tracker | None, role: str | None) -> str | None:
@@ -55,4 +59,8 @@ def help_topic_url(topic: str) -> str:
     for section in TAB_SECTIONS:
         if any(step_slug(step) == topic for step in section.steps):
             return url_for("guide.index", section=section.key, _anchor=topic)
-    return url_for("guide.index", _anchor=topic)
+    if any(step_slug(step) == topic for section in ADMIN_SECTIONS for step in section.steps):
+        return url_for("guide.index", _anchor=topic)
+    # A topic Help no longer has (a renamed or removed step): the top of Help, and a warning so it gets noticed.
+    logger.warning("What's new names a Help topic that does not exist: %s", topic)
+    return url_for("guide.index")

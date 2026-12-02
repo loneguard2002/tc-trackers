@@ -46,23 +46,32 @@ REQUIRED = ("title", "area", "audience")
 NAME_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
+WHOLE_SECTION = "Whole section"  # the picker's choice for a section rather than one of its steps
+
+
 def help_topic_groups() -> list[tuple[str, list[tuple[str, str]]]]:
-    """Each Help section's title with its choices for the picker: the whole section, then each step by its bookmark."""
+    """Each Help section's title with its choices for the picker: the whole section, then each step by its bookmark.
+    Each choice names its section ("Getting started › Send feedback"), so the closed picker still says where it is."""
     return [
         (
             section.title,
-            [(section.key, "Whole section"), *((step_slug(step), fill(step.title, None)) for step in section.steps)],
+            [
+                (section.key, f"{section.title} › {WHOLE_SECTION}"),
+                *((step_slug(step), f"{section.title} › {fill(step.title, None)}") for step in section.steps),
+            ],
         )
         for section in (*TAB_SECTIONS, *ADMIN_SECTIONS)
     ]
 
 
 def help_topics() -> dict[str, str]:
-    """Help topic to its title, for the check and the labels: every section by key and every step by its bookmark."""
+    """Help topic to its label, for the check and the closed card: a section by its key (its title), a step by its
+    bookmark ("Section › Step")."""
     topics: dict[str, str] = {}
-    for section_title, choices in help_topic_groups():
-        for key, title in choices:
-            topics[key] = section_title if title == "Whole section" else f"{section_title} › {title}"
+    for section in (*TAB_SECTIONS, *ADMIN_SECTIONS):
+        topics[section.key] = section.title
+        for step in section.steps:
+            topics[step_slug(step)] = f"{section.title} › {fill(step.title, None)}"
     return topics
 
 

@@ -122,3 +122,9 @@ def test_every_help_topic_bookmark_exists_on_the_help_page(app, client, db, user
         if path not in pages:
             pages[path] = client.get(path).get_data(as_text=True)
         assert f'id="{anchor}"' in pages[path], f"{topic}: {url}"
+
+
+def test_an_unknown_help_topic_goes_to_the_top_of_help_with_a_warning(app, caplog):
+    with app.test_request_context():
+        assert help_topic_url("step-that-was-renamed") == "/help"
+    assert "step-that-was-renamed" in caplog.text

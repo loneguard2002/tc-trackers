@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from flask import Blueprint
 
 bp = Blueprint("whatsnew", __name__)
@@ -13,5 +15,6 @@ __all__ = ["bp"]
 
 @bp.app_template_filter("paragraphs")
 def paragraphs(text: str) -> list[str]:
-    """A note's plain text as paragraphs: split on blank lines; the template escapes each one."""
-    return [part.strip() for part in text.replace("\r\n", "\n").split("\n\n") if part.strip()]
+    """A note's plain text as paragraphs: split on blank lines (spaces or tabs on them too); the template escapes each
+    one."""
+    return [part.strip() for part in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n")) if part.strip()]
