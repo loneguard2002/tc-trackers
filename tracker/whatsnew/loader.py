@@ -8,6 +8,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -15,6 +16,10 @@ from ..models import ChangeNote
 from .notes import CHANGES_DIR, NoteError, note_paths, parse_note
 
 logger = logging.getLogger(__name__)
+
+# (file name, modified time) of each unreadable file already logged by this process: the scheduler loads every minute,
+# and one warning per broken file version is enough. The admin page lists every failure each time.
+_logged: set[tuple[str, float]] = set()
 
 
 @dataclass
@@ -24,13 +29,20 @@ class LoadResult:
 
 
 def load_changes(session: Session, folder: Path | None = None) -> LoadResult:
-    """Insert a draft for every change note file whose key is not in the table yet, and commit."""
+    """Insert a draft for every change note file whose key is not in the table yet, and commit. Files already loaded
+    are not read again."""
     result = LoadResult()
+    known = set(session.scalars(select(ChangeNote.key)))
     for path in note_paths(CHANGES_DIR if folder is None else folder):
+        if path.stem in known:
+            continue
         try:
             note = parse_note(path)
         except (NoteError, OSError, UnicodeDecodeError) as error:
-            logger.warning("Change note %s could not be read: %s", path.name, error)
+            version = (path.name, _modified(path))
+            if version not in _logged:
+                _logged.add(version)
+                logger.warning("Change note %s could not be read: %s", path.name, error)
             result.failed.append((path.name, str(error)))
             continue
         statement = (
@@ -53,3 +65,10 @@ def load_changes(session: Session, folder: Path | None = None) -> LoadResult:
             result.added.append(note.key)
     session.commit()
     return result
+
+
+def _modified(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0

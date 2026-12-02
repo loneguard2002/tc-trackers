@@ -88,17 +88,19 @@ def _back(note: ChangeNote, message: str):
     return redirect(url_for("whatsnew.admin", tab=TAB_OF_STATUS.get(note.status, "drafts")) + f"#note-{note.id}")
 
 
-def _apply(note: ChangeNote, form: NoteForm) -> bool:
-    """Copy the form onto the note; whether anything changed."""
-    changed = False
+def _apply(note: ChangeNote, form: NoteForm) -> tuple[dict, dict]:
+    """Copy the form onto the note; the fields that changed, as (before, after), both empty when nothing did."""
+    before: dict = {}
+    after: dict = {}
     for name in ("title", "body", "area", "audience", "help_topic", "announce"):
         value = getattr(form, name)
         if getattr(note, name) != value:
+            before[name] = getattr(note, name)
+            after[name] = value
             setattr(note, name, value)
-            changed = True
-    if changed:
+    if after:
         note.updated_at = _now()
-    return changed
+    return before, after
 
 
 def _render_admin(
@@ -176,13 +178,14 @@ def save(note_id: int):
     form = NoteForm.posted()
     if wrong := form.problem():
         return _render_open(note, form, error=wrong)
-    if _apply(note, form):
+    before, after = _apply(note, form)
+    if after:
         if note.status == "published":
             if note.announce and (note.announce_until is None or note.announce_until <= _now()):
                 note.announce_until = _now() + timedelta(days=ANNOUNCE_DAYS)
             elif not note.announce:
                 note.announce_until = None
-        _log(note, "whats_new_edited")
+        _log(note, "whats_new_edited", before=before, after=after)
     return _back(note, "Saved.")
 
 

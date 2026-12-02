@@ -149,3 +149,9 @@ def test_a_since_in_the_future_or_garbled_is_ignored(client, db, reader):
     future = (NOW + timedelta(days=5)).isoformat()
     assert "New since your last visit" in text_of(client.get(URL, query_string={"since": future}))
     assert client.get(URL, query_string={"since": "yesterday"}).status_code == 200
+
+
+def test_a_blank_line_with_spaces_still_splits_paragraphs(client, db, reader):
+    _note(db, "spaced", published_at=NOW - timedelta(hours=1), body="First\n  \t\nSecond")
+    raw = client.get(URL).get_data(as_text=True)
+    assert "<p>First</p>" in raw and "<p>Second</p>" in raw

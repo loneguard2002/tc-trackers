@@ -11,6 +11,7 @@ the entries about trackers they have a role on, and the entries of each area the
 | regions, locations, business lines | Manage regions and lists |
 | email settings | Manage email settings |
 | feedback | Manage feedback |
+| What's new change notes | Manage what's new |
 | sign-in protection | Manage sign-in protection |
 | permission sets, the administrator flag, region access, the activity log itself | administrators only |
 

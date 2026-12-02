@@ -96,3 +96,22 @@ def test_scheduler_cycle_loads_changes(db, monkeypatch, caplog):
     monkeypatch.setattr(loader, "load_changes", broken)
     run_scheduler_cycle(db, now)  # carries on
     assert "Loading change notes failed" in caplog.text
+
+
+def test_load_parses_only_files_not_yet_loaded(db, tmp_path, monkeypatch):
+    _file(tmp_path, "2026-12-01-one")
+    loader.load_changes(db, tmp_path)
+    _file(tmp_path, "2026-12-01-two")
+    parsed = []
+    real = loader.parse_note
+    monkeypatch.setattr(loader, "parse_note", lambda path: parsed.append(path.name) or real(path))
+    assert loader.load_changes(db, tmp_path).added == ["2026-12-01-two"]
+    assert parsed == ["2026-12-01-two.md"]
+
+
+def test_a_broken_file_is_logged_once_but_always_reported(db, tmp_path, caplog):
+    (tmp_path / "2026-12-01-broken.md").write_text("nothing\n", encoding="utf-8")
+    first = loader.load_changes(db, tmp_path)
+    second = loader.load_changes(db, tmp_path)
+    assert [name for name, _ in first.failed] == [name for name, _ in second.failed] == ["2026-12-01-broken.md"]
+    assert caplog.text.count("2026-12-01-broken.md could not be read") == 1

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 from datetime import timedelta
 
 import pytest
@@ -214,3 +215,44 @@ def test_a_stale_audience_stays_selected_instead_of_widening(client, db, keeper)
     assert "Unknown audience" in text_of(response) or "Unknown area" in text_of(response)
     db.expire_all()
     assert note.audience == "manage_retired"
+
+
+def test_edited_entries_say_what_changed(client, db, keeper, changes_folder):
+    note = _draft(db, changes_folder)
+    post(client, f"{URL}/{note.id}/save", _fields(title="Org chart, corrected", audience="manage_teams"))
+    detail = _actions(db, "whats_new_edited")[0].detail
+    assert detail["before"] == {"title": "Org chart", "audience": "everyone"}
+    assert detail["after"] == {"title": "Org chart, corrected", "audience": "manage_teams"}
+
+
+def test_the_open_cards_side_buttons_skip_the_form_checks(client, db, keeper, changes_folder):
+    note = _draft(db, changes_folder)
+    page = client.get(f"{URL}?edit={note.id}").get_data(as_text=True)
+    hide = page[page.index("whatsnew.hide") if "whatsnew.hide" in page else page.index(f"/{note.id}/hide") :]
+    assert "formnovalidate" in hide[: hide.index(">")]
+    assert "do not save what you typed" in text_of(client.get(f"{URL}?edit={note.id}"))
+
+
+def test_an_open_published_card_offers_stop_announcing(client, db, keeper, changes_folder):
+    note = _draft(db, changes_folder)
+    post(client, f"{URL}/{note.id}/publish", _fields(announce="1"))
+    page = client.get(f"{URL}?edit={note.id}").get_data(as_text=True)
+    start = page.index(f'formaction="/admin/whats-new/{note.id}/stop-announcing"')
+    assert "formnovalidate" in page[start : page.index(">", start)]
+    unpublish = page.index(f'formaction="/admin/whats-new/{note.id}/unpublish"')
+    assert "formnovalidate" in page[unpublish : page.index(">", unpublish)]
+
+
+def test_an_open_hidden_card_offers_move_to_drafts_not_hide(client, db, keeper, changes_folder):
+    note = _draft(db, changes_folder)
+    post(client, f"{URL}/{note.id}/hide")
+    page = client.get(f"{URL}?edit={note.id}").get_data(as_text=True)
+    assert f'formaction="/admin/whats-new/{note.id}/to-drafts"' in page
+    assert f'formaction="/admin/whats-new/{note.id}/hide"' not in page
+
+
+def test_the_help_picker_names_section_and_step(client, db, keeper, changes_folder):
+    note = _draft(db, changes_folder)
+    page = text_of(client.get(f"{URL}?edit={note.id}"))
+    assert ">Getting started › Whole section<" in page
+    assert re.search(r">Getting started › [^<]+<", page.replace(">Getting started › Whole section<", ""))
