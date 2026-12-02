@@ -31,13 +31,13 @@ def test_manual_sends_not_limited(db, tracker_factory):
     assert db.scalar(select(func.count()).select_from(ReportSend)) == 2
 
 
-def test_tracker_span_limited_to_52_weeks(db, tracker_factory):
-    with pytest.raises(IntegrityError):
-        tracker_factory(first_week_ending=date(2026, 1, 2), last_week_ending=date(2027, 1, 8))  # 53 weeks
+def test_tracker_span_limited_to_104_weeks(db, tracker_factory):
+    with pytest.raises(IntegrityError, match="ck_trackers_span_104_weeks"):
+        tracker_factory(first_week_ending=date(2026, 1, 2), last_week_ending=date(2027, 12, 31))  # 105 weeks
 
 
-def test_tracker_span_of_52_weeks_is_allowed(db, tracker_factory):
-    t = tracker_factory(first_week_ending=date(2026, 1, 2), last_week_ending=date(2026, 12, 25))
+def test_tracker_span_of_104_weeks_is_allowed(db, tracker_factory):
+    t = tracker_factory(first_week_ending=date(2026, 1, 2), last_week_ending=date(2027, 12, 24))  # 104 weeks
     assert t.id is not None
 
 
