@@ -410,6 +410,18 @@ def test_a_very_long_glance_chart_shows_quarters_and_ticks_only_them(page, live_
     assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
 
 
+def test_a_glance_chart_over_six_years_labels_years(page, live_server, two_years, db):
+    group = db.scalars(select(Group).where(Group.tracker_id == two_years.tracker.id)).one()
+    group.baseline = 6000  # at about 10 a week the forecast runs over eleven years
+    db.commit()
+    open_glance(page, live_server, two_years)
+    labelled = [t for t in page.evaluate(WEEK_LABELS) if t]
+    assert labelled[0] == "2027" and labelled == [str(y) for y in range(2027, 2027 + len(labelled))]
+    assert len(labelled) >= 10
+    assert len(glance_option(page)["xAxis"][0]["axisTick"]["customValues"]) == len(labelled)
+    assert page.evaluate("window.__csp") == [] and page.evaluate("window.__errors") == []
+
+
 def test_a_chart_starting_at_the_end_of_a_month_labels_the_next_month_first(page, live_server, two_years, db):
     tracker = two_years.tracker
     db.execute(delete(Week).where(Week.tracker_id == tracker.id, Week.week_ending < date(2026, 9, 25)))

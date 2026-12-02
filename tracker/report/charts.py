@@ -195,6 +195,8 @@ def glance_plan_points(rows: list[WeekRow]) -> tuple[list[date], list[float]]:
 GLANCE_EVERY_WEEK_MAX = 30
 GLANCE_EVERY_SECOND_MAX = 60
 GLANCE_MONTHLY_MAX = 110  # about 30 months of labels touch in the 7-inch image from 116 weeks
+GLANCE_QUARTERLY_MAX = 330  # about 25 quarters; past six years quarters crowd, so the chart labels years
+GLANCE_YEAR_LABELS = 25  # at most this many year labels: every second year past 25 years, and so on
 QUARTER_MONTHS = (1, 4, 7, 10)
 
 
@@ -202,7 +204,8 @@ def glance_tick_labels(low: date, high: date) -> list[str]:
     """One label per week ending from ``low`` to ``high`` (``""`` for a week left unlabelled), by the chart's length:
     every week, then every second week (each with the month under the first of a new month), then only the first
     week of each month as the month name, then only January, April, July and October; in both, the year sits under
-    the first label shown and under January."""
+    the first label shown and under January. Past ``GLANCE_QUARTERLY_MAX`` weeks only January's first week, as the year
+    alone, every year or every few years so that no more than ``GLANCE_YEAR_LABELS`` show."""
     weeks = [low + timedelta(days=7 * i) for i in range(((high - low).days // 7) + 1)]
     count = len(weeks)
     labels: list[str] = []
@@ -217,12 +220,17 @@ def glance_tick_labels(low: date, high: date) -> list[str]:
             last_month = week.month
         return labels
     quarters = count > GLANCE_MONTHLY_MAX
+    years = count > GLANCE_QUARTERLY_MAX
+    year_step = -(-count // (52 * GLANCE_YEAR_LABELS))
     previous, first_shown = None, True
     for week in weeks:
         # The first week starts a month only when it is that month's first week ending; a late one would print its
         # month a week before the next month's label.
         new_month = week.day <= 7 if previous is None else week.month != previous.month
         previous = week
+        if years:
+            labels.append(str(week.year) if new_month and week.month == 1 and week.year % year_step == 0 else "")
+            continue
         if not new_month or (quarters and week.month not in QUARTER_MONTHS):
             labels.append("")
             continue

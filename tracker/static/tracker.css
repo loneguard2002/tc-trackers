@@ -578,6 +578,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus-ring)
 .target-finished { margin: 12px 20px 0; border: 1px solid var(--border); border-radius: 8px; }
 .target-finished > summary { padding: 10px 12px; color: var(--primary); font-size: .875rem; font-weight: 600; cursor: pointer; }
 .target-finished[open] > summary { border-bottom: 1px solid var(--border); }
+/* The fold line says Show while closed and Hide while open. */
+.target-finished:not([open]) .fold-when-open, .target-finished[open] .fold-when-closed { display: none; }
 .target-finished > .target-months { padding: 12px; }
 .target-month { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
 .target-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
@@ -1818,6 +1820,10 @@ dialog.perm-drawer[open] { display: block; animation: drawer-in .25s ease-out; }
 .wizard-weeks-bar { display: flex; gap: 2px; }
 .wizard-weeks-bar:empty { display: none; }
 .wizard-weeks-bar.is-long { gap: 1px; }
+/* On a phone a strip of more than a year wraps into rows of 52 weeks, one row a year, so no week gets too thin. */
+@media (max-width: 600px) {
+  .wizard-weeks-bar.is-long { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 3px 1px; }
+}
 .wizard-week { flex: 1 1 0; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 30%, var(--surface)); }
 .wizard-week.is-target { background: var(--warning); }
 .wizard-week.is-after-target { background: color-mix(in srgb, var(--warning) 30%, var(--surface)); }
