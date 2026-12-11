@@ -6,6 +6,7 @@ data and then shows a "No data yet" note.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from datetime import date, timedelta
 from io import BytesIO
@@ -109,9 +110,15 @@ def date_format(first: date, last: date) -> str:
     return "%d %b" if (last - first).days <= 371 else "%b %Y"
 
 
-def _date_axis(ax) -> None:
-    # The data's span, not the axis limits: those add margins that would tip a year-long tracker past a year.
-    low, high = (day.date() for day in num2date(ax.dataLim.intervalx))
+def _date_axis(ax, *twins) -> None:
+    """Date labels from the span of the data drawn on ``ax`` and on any ``twins`` sharing its x axis. The data's span,
+    not the axis limits: those add margins that would tip a year-long tracker past a year. An axis with nothing drawn
+    has an infinite span and is left out (the email chart's lines are empty until a tracker has a plan or a
+    completed week, while its bars sit on a twin)."""
+    spans = [a.dataLim.intervalx for a in (ax, *twins) if all(math.isfinite(x) for x in a.dataLim.intervalx)]
+    if not spans:
+        return
+    low, high = (day.date() for day in num2date([min(s[0] for s in spans), max(s[1] for s in spans)]))
     ax.xaxis.set_major_formatter(DateFormatter(date_format(low, high)))
 
 
@@ -442,7 +449,7 @@ def email_chart(rows: list[WeekRow], unit_label: str, report_week: date, fmt: st
         bars.set_yticks([])
         bars.set_ylabel("")
         return _finish(fig, ax, False, fmt)
-    _date_axis(ax)
+    _date_axis(ax, bars)
     lines, labels = ax.get_legend_handles_labels()
     bar_lines, bar_labels = bars.get_legend_handles_labels()
     ax.legend(lines + bar_lines, labels + bar_labels, fontsize=7, frameon=False, loc="upper right", ncols=2)
