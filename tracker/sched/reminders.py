@@ -13,10 +13,11 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 
-from flask import current_app, render_template
+from flask import render_template
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
+from ..app_address import app_url
 from ..audit import record
 from ..auth.roles import lead_in_charge
 from ..mail import smtp
@@ -68,8 +69,8 @@ def reminder_recipients(session, tracker: Tracker) -> list[str]:
     return list(owners)
 
 
-def build_reminder(tracker: Tracker, week: date, fire: datetime, recipients: list[str]) -> EmailMessage:
-    link = f"{current_app.config['APP_URL'].rstrip('/')}/trackers/{tracker.id}/inputs?week={week.isoformat()}"
+def build_reminder(session, tracker: Tracker, week: date, fire: datetime, recipients: list[str]) -> EmailMessage:
+    link = f"{app_url(session)}/trackers/{tracker.id}/inputs?week={week.isoformat()}"
     page = render_template("mail/reminder.html", tracker=tracker, week=week, fire=fire, link=link)
     msg = EmailMessage()
     msg["Subject"] = f"Weekly update needed: {tracker.name} report goes out {fire:%a %d %b at %H:%M}"
@@ -98,7 +99,7 @@ def send_reminder(session, tracker_id: int, week: date, now_utc: datetime) -> bo
         return False
     fire = next_send(tracker, now_utc)
     try:
-        smtp.send_message(build_reminder(tracker, week, fire, recipients))
+        smtp.send_message(build_reminder(session, tracker, week, fire, recipients))
     except Exception:
         session.execute(
             delete(ReportReminder).where(ReportReminder.tracker_id == tracker_id, ReportReminder.week_ending == week)

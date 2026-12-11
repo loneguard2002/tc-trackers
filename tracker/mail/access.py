@@ -19,6 +19,7 @@ from flask import current_app, render_template
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from .. import app_address
 from ..audit import record
 from ..auth.permissions import user_permissions
 from ..models import AppSetting, User
@@ -83,7 +84,7 @@ def _logo() -> bytes:
 def build_email(session, subject: str, template: str, *, to: str | None = None, bcc: list[str] | None = None,
                 **context) -> EmailMessage:  # fmt: skip
     """One access email: HTML with the inline logo, and a plain-text alternative."""
-    app_url = current_app.config["APP_URL"].rstrip("/")
+    app_url = app_address.app_url(session)
     page = render_template(
         f"mail/access/{template}.html", app_url=app_url, infosec=infosec_email(session), logo_cid=LOGO_CID, **context
     )

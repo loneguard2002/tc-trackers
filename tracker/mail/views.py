@@ -6,11 +6,12 @@ import re
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from flask import current_app, flash, g, redirect, render_template, request, url_for
+from flask import flash, g, redirect, render_template, request, url_for
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer
 
+from ..app_address import app_url
 from ..audit import record
 from ..auth import current_user, require_tracker_role
 from ..auth.roles import lead_in_charge
@@ -73,7 +74,7 @@ def _preview(tracker, week, values: dict) -> dict:
     template changes: the placeholder values and the email around the body."""
     db = get_session()
     report = build_report(db, tracker, week, report_views.today(), with_charts=False)  # the email has its own chart
-    link = make_link(current_app.config["APP_URL"], tracker.id, week)
+    link = make_link(app_url(db), tracker.id, week)
     chart = preview_chart_src(report)
     shown = SimpleNamespace(subject=values["subject"], body_html=values["body_html"])
     subject, page = render_email_html(report, shown, link, chart)

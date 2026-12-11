@@ -29,6 +29,29 @@
       {% endcall %}
     </section>
 
+    <section class="settings-section" id="app-address" aria-labelledby="section-address">
+      <header class="settings-section-head">
+        <h2 id="section-address">Links in emails</h2>
+        <p>Every link in the app's emails, such as the report link and the Weekly update reminder, starts with this address.</p>
+      </header>
+      {% if address_is_local %}
+      <p class="warn-box" role="status">Links in emails now start with {{ address_in_use }}, which opens only on the server itself. Enter the address people use to open the app.</p>
+      {% endif %}
+      {% if server_locked %}
+      <div class="setting-row">
+        <div class="setting-label">
+          <span class="setting-title" id="app_url-label">App address</span>
+          <p class="setting-help">{{ address_locked_message }}</p>
+        </div>
+        <div class="setting-control"><code>{{ address_in_use }}</code></div>
+      </div>
+      {% else %}
+      {% call setting('App address', 'The address people open the app at, for example https://trackers.example.com. Leave blank to use the server setting (' ~ server_address ~ '). Every change is recorded in Activity. Signing in with Microsoft keeps using the server setting.', address_key) %}
+      <input id="{{ address_key }}" name="{{ address_key }}" type="url" value="{{ saved_address }}" maxlength="{{ address_max }}" placeholder="{{ server_address }}" autocomplete="off" spellcheck="false" aria-describedby="{{ address_key }}-help">
+      {% endcall %}
+      {% endif %}
+    </section>
+
     <section class="settings-section" aria-labelledby="section-auth">
       <header class="settings-section-head">
         <h2 id="section-auth">Authentication</h2>

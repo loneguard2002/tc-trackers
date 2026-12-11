@@ -8,8 +8,9 @@ because pointing the app at another server would send it the SMTP password or to
 from __future__ import annotations
 
 from flask import abort, flash, redirect, render_template, request, url_for
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
+from .. import app_address
 from ..audit import record
 from ..auth import current_user, permission_required
 from ..db import get_session
@@ -34,6 +35,7 @@ SENDER_KEYS = ("smtp_from",)  # the keys a holder who is not an administrator ma
 SMTP_AUTH_MODES = ("none", "plain", "xoauth2")
 SERVER_LOCKED_MESSAGE = "Only an administrator can change the mail server and how the app signs in to it."
 DOMAINS_LOCKED_MESSAGE = "Only an administrator can change which domains report emails may go to."
+ADDRESS_LOCKED_MESSAGE = "Only an administrator can change the address links in emails start with."
 MAX_REPORT_SUBJECT = 300
 REPORT_SUBJECT_ERROR = f"The report email subject is required and must be at most {MAX_REPORT_SUBJECT} characters."
 
@@ -125,6 +127,30 @@ def smtp():
                     "removed": [d for d in domains_before if d not in allowed],
                 },
             )
+        # The app's address (2026-12-11): administrators only, because every link in every email starts with it; kept
+        # as it is when left out of the form.
+        address_before = app_address.saved_url(db)
+        address = address_before
+        if app_address.KEY in request.form:
+            address, error = app_address.parse(request.form[app_address.KEY])
+            if error:
+                abort(400, description=error)
+            if address != address_before and not is_admin:
+                abort(400, description=ADDRESS_LOCKED_MESSAGE)
+        if address != address_before:
+            if address:
+                db.merge(AppSetting(key=app_address.KEY, value=address))
+            else:
+                db.execute(delete(AppSetting).where(AppSetting.key == app_address.KEY))
+            record(
+                db,
+                user_id=current_user().id,
+                tracker_id=None,
+                action="app_url_changed",
+                entity="app_settings",
+                entity_id=app_address.KEY,
+                detail={"from": address_before or None, "to": address or None},
+            )
         if feedback_to != feedback_before:
             db.merge(AppSetting(key=feedback_settings.ADDRESS_KEY, value=", ".join(feedback_to)))
         if link != link_before:
@@ -176,6 +202,12 @@ def smtp():
         feedback_to=", ".join(feedback_settings.addresses(db)),
         feedback_link=feedback_settings.link_on(db),
         recipient_domains=domains.allowed_domains(db),
+        address_key=app_address.KEY,
+        saved_address=app_address.saved_url(db),
+        server_address=app_address.server_url(),
+        address_in_use=app_address.app_url(db),
+        address_is_local=app_address.is_local(app_address.app_url(db)),
+        address_max=app_address.MAX_LENGTH,
         domains_key=domains.KEY,
         max_reminder_days=access.MAX_REMINDER_DAYS,
         unknown=unknown_placeholders(report_subject(db)),
@@ -188,6 +220,7 @@ def smtp():
         modes=SMTP_AUTH_MODES,
         server_locked=not is_admin,
         locked_message=SERVER_LOCKED_MESSAGE,
+        address_locked_message=ADDRESS_LOCKED_MESSAGE,
         page_title="Email settings",
         current_page="smtp",
     )

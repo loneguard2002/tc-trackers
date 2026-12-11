@@ -10,10 +10,11 @@ import logging
 from datetime import datetime, timezone
 from email.message import EmailMessage
 
-from flask import current_app, render_template
+from flask import render_template
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import app_address
 from ..mail import smtp
 from ..mail.compose import html_to_text, sanitise_subject
 from ..models import FeedbackFile, FeedbackMessage, FeedbackRequest, User
@@ -65,7 +66,7 @@ def build_email(
         session.scalars(select(FeedbackFile).where(FeedbackFile.message_id == message.id).order_by(FeedbackFile.id))
     )
     attach = sum(item.size for item in files) <= MAX_ATTACHED_BYTES
-    app_url = current_app.config["APP_URL"].rstrip("/")
+    app_url = app_address.app_url(session)
     page = render_template(
         "mail/feedback/new.html",
         app_url=app_url,
@@ -214,7 +215,7 @@ def build_reply_email(session: Session, request: FeedbackRequest, message: Feedb
             select(FeedbackFile.filename).where(FeedbackFile.message_id == message.id).order_by(FeedbackFile.id)
         )
     )
-    app_url = current_app.config["APP_URL"].rstrip("/")
+    app_url = app_address.app_url(session)
     page = render_template(
         "mail/feedback/reply.html",
         app_url=app_url,

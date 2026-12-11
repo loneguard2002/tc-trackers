@@ -16,7 +16,7 @@ from email.utils import parseaddr
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from flask import current_app
+from ..app_address import app_url
 
 START = time(8, 45)
 DURATION = timedelta(minutes=15)
@@ -46,8 +46,8 @@ class Series:
 
 
 def inputs_url(tracker_id: int) -> str:
-    """The absolute Weekly update page of a tracker, from the configured ``APP_URL`` (never from request headers)."""
-    return f"{current_app.config['APP_URL'].rstrip('/')}/trackers/{tracker_id}/inputs"
+    """The absolute Weekly update page of a tracker, from the app's address (app_address; never request headers)."""
+    return f"{app_url()}/trackers/{tracker_id}/inputs"
 
 
 def series_for(tracker, user, url: str) -> Series:
