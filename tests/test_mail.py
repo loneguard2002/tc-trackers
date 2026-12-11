@@ -876,6 +876,19 @@ def test_email_chart_is_a_png_with_and_without_data():
     assert email_chart([], "", WEEKS[1]).startswith(b"\x89PNG")
 
 
+def test_email_chart_with_only_the_weekly_bars_draws():
+    # A new tracker: targets and the first week's figure, but no plan, no completed week and no forecast yet, so the
+    # lines' axis is empty and only the bars' axis holds dates (production error, 10 December 2026).
+    from dataclasses import replace
+
+    from report_helpers import WEEKS, sample_rows
+
+    from tracker.report.charts import email_chart
+
+    rows = [replace(r, planned_remaining=None, actual_remaining=None, forecast_remaining=None) for r in sample_rows()]
+    assert email_chart(rows, "devices", WEEKS[1]).startswith(b"\x89PNG")
+
+
 def test_the_email_has_one_report_link_and_a_readable_text_part(app):
     report = body_report(inputs=("Green", "Floor 3 done", "Approve"))
     report.top_risks, report.open_risks = [risk("R-01", "Red", description="Firmware")], 1
