@@ -11,9 +11,9 @@ import logging
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from flask import current_app
 from sqlalchemy import select
 
+from ..app_address import app_url
 from ..audit import record
 from ..models import Recipient, ReportSend, Tracker, User
 from ..report import views as report_views
@@ -54,8 +54,8 @@ def recipient_emails(session, tracker: Tracker) -> list[str]:
     )
 
 
-def _link(tracker: Tracker, week_ending: date) -> str:
-    return report_link(current_app.config["APP_URL"], tracker.id, week_ending)
+def _link(session, tracker: Tracker, week_ending: date) -> str:
+    return report_link(app_url(session), tracker.id, week_ending)
 
 
 def _audit(
@@ -118,7 +118,7 @@ def _attempt(
         return
     send.recipients = to
     template = email_template(session, tracker.id)
-    msg = build_report_email(report, template, to, _link(tracker, send.week_ending), send.pdf or b"")
+    msg = build_report_email(report, template, to, _link(session, tracker, send.week_ending), send.pdf or b"")
     try:
         smtp.send_message(msg)
     except smtp.MailError as exc:
@@ -244,7 +244,7 @@ def send_test(session, tracker: Tracker, week_ending: date, user: User, now: dat
     """Send the report to ``user`` only. Not stored as a report send; raises ``MailError`` on failure."""
     report, pdf = _report_and_pdf(session, tracker, week_ending)
     template = email_template(session, tracker.id)
-    msg = build_report_email(report, template, [user.email], _link(tracker, report.week_ending), pdf)
+    msg = build_report_email(report, template, [user.email], _link(session, tracker, report.week_ending), pdf)
     try:
         smtp.send_message(msg)
     except smtp.MailError as exc:

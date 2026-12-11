@@ -428,7 +428,10 @@ ADMIN_SECTIONS: tuple[Section, ...] = (
                 where="Administration › Email settings",
                 endpoints=("admin.smtp",),
                 permission="manage_email_settings",
-                text="The server the app sends email through. Send a test after any change.",
+                text=(
+                    "The server the app sends email through, and the address every link in an email starts with. "
+                    "Send a test after any change."
+                ),
                 shot="admin-smtp",
             ),
             Step(
