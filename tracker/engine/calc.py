@@ -12,6 +12,10 @@ from tracker.engine.weeks import in_progress_week
 COMPLETE = "complete"
 IN_PROGRESS = "in_progress"
 FUTURE = "future"
+# A forecast further out than this is no forecast: at a crawl, a large remaining figure would run past the last date
+# Python can hold and fail every page that shows it (security review 2026-12-01, finding 7), and charts that run to the
+# forecast would draw thousands of years.
+FORECAST_MAX_WEEKS = 52 * 50
 
 
 @dataclass(frozen=True)
@@ -251,7 +255,9 @@ def build_headline(
         elif basis.actual_remaining <= 0:
             forecast_completion = basis.week_ending
         elif rate is not None and rate > 0:
-            forecast_completion = basis.week_ending + timedelta(days=ceil(basis.actual_remaining / rate) * 7)
+            weeks_to_go = ceil(basis.actual_remaining / rate)
+            if weeks_to_go <= FORECAST_MAX_WEEKS:
+                forecast_completion = basis.week_ending + timedelta(days=weeks_to_go * 7)
 
     planned_completion = next(
         (r.week_ending for r in rows if r.planned_remaining is not None and r.planned_remaining <= 0), None

@@ -11,6 +11,7 @@ import base64
 import logging
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from sqlalchemy import select
@@ -76,6 +77,17 @@ def xoauth2_string(user: str, token: str) -> str:
     return base64.b64encode(f"user={user}\x01auth=Bearer {token}\x01\x01".encode()).decode()
 
 
+def tls_context(env: dict[str, str] | os._Environ = os.environ) -> ssl.SSLContext:
+    """The encryption settings for the mail server: its certificate must be signed by a trusted authority and name the
+    host connected to (security review 2026-12-01, finding 2). Without them, anyone on the network path could pose as
+    the server and collect the SMTP password or token and every report. ``SMTP_CA_FILE`` names an extra authority's
+    certificate, for an internal relay whose certificate the server's own list does not trust."""
+    context = ssl.create_default_context()
+    if env.get("SMTP_CA_FILE"):
+        context.load_verify_locations(cafile=env["SMTP_CA_FILE"])
+    return context
+
+
 def deliver(msg: EmailMessage, cfg: dict) -> None:
     """One delivery attempt using ``cfg``; raises ``MailError`` on any failure."""
     if not cfg["host"]:
@@ -97,14 +109,17 @@ def deliver(msg: EmailMessage, cfg: dict) -> None:
 
 def _talk(msg: EmailMessage, cfg: dict) -> None:
     secure_from_start = cfg["port"] == SMTPS_PORT
-    factory = smtplib.SMTP_SSL if secure_from_start else smtplib.SMTP
+    context = tls_context()
     # Not a ``with`` block: a failing QUIT after acceptance must not turn a delivered message into a failure.
-    server = factory(cfg["host"], cfg["port"], timeout=SMTP_TIMEOUT_SECONDS)
+    if secure_from_start:
+        server = smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=SMTP_TIMEOUT_SECONDS, context=context)
+    else:
+        server = smtplib.SMTP(cfg["host"], cfg["port"], timeout=SMTP_TIMEOUT_SECONDS)
     try:
         server.ehlo()
         encrypted = secure_from_start
         if not secure_from_start and "starttls" in server.esmtp_features:
-            server.starttls()
+            server.starttls(context=context)
             server.ehlo()
             encrypted = True
         if cfg["auth"] in ("plain", "xoauth2") and not encrypted:

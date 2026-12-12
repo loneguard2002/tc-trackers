@@ -516,6 +516,9 @@ def disable(user_id: int):
         abort(400, description=ALREADY_DISABLED_MESSAGE)
     previous = user.status
     user.status = "disabled"
+    # Ended as well, so a copied session cookie does not work again once the person is enabled (security review
+    # 2026-12-01, finding 17).
+    end_sessions(db, user)
     record(
         db,
         user_id=actor.id,

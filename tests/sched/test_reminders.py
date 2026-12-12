@@ -134,3 +134,47 @@ def test_a_mail_outage_stops_the_run_after_one_failed_reminder(
     with app.app_context():
         assert send_due_reminders(db, DAY_BEFORE) == 0
     assert len(attempts) == 1
+
+
+def _second_due(db, tracker_factory, grant, people):
+    second = tracker_factory(name="Second", schedule_enabled=True, send_time=time(17, 0), send_timezone="Europe/London")
+    grant(people[0], second, "editor")
+    second.lead_user_id = people[0].id
+    db.commit()
+    return second
+
+
+def test_a_line_break_in_one_name_stops_no_reminder(app, db, scheduled, tracker_factory, grant, people, mail):
+    # Security review 2026-12-01, finding 15: the line break refused the message, and the run stopped there.
+    scheduled.name = "Rollout\nphase 2"
+    db.commit()
+    _second_due(db, tracker_factory, grant, people)
+    with app.app_context():
+        assert send_due_reminders(db, DAY_BEFORE) == 2
+    assert mail[0]["Subject"].startswith("Weekly update needed: Rollout phase 2 report goes out")
+
+
+def test_one_tracker_failing_for_another_reason_stops_no_other(
+    app, db, scheduled, tracker_factory, grant, people, mail, monkeypatch
+):
+    second = _second_due(db, tracker_factory, grant, people)
+    build = reminders.build_reminder
+
+    def broken_for_the_first(session, tracker, *args):
+        if tracker.id == scheduled.id:
+            raise RuntimeError("template error")
+        return build(session, tracker, *args)
+
+    monkeypatch.setattr(reminders, "build_reminder", broken_for_the_first)
+    with app.app_context():
+        assert send_due_reminders(db, DAY_BEFORE) == 1
+    assert [row.tracker_id for row in db.scalars(select(ReportReminder))] == [second.id]
+
+
+def test_a_tracker_at_the_calendar_edge_stops_no_reminder_scan(db, scheduled, tracker_factory):
+    # Security review 2026-12-01, finding 8: a first week-ending of 1 January in the year 1 overflowed the scan.
+    tracker_factory(
+        name="Edge", schedule_enabled=True, send_time=time(17, 0), send_timezone="Europe/London",
+        first_week_ending=date(1, 1, 1), last_week_ending=date(1, 1, 8),
+    )  # fmt: skip
+    assert due_reminders(db, DAY_BEFORE) == [(scheduled.id, WEEK)]

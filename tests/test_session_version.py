@@ -95,3 +95,16 @@ def test_end_sessions_is_not_for_yourself_or_someone_who_cannot_sign_in(client, 
 def test_end_sessions_needs_manage_users(client, logged_in_user, user_factory):
     person = user_factory()
     assert post(client, f"/admin/users/{person.id}/end-sessions").status_code == 403
+
+
+def test_a_session_from_before_a_disable_stays_ended_after_enable(app, client, db, user_manager, user_factory):
+    # Security review 2026-12-01, finding 17: disabling refused the old session only while the person stayed
+    # disabled; once enabled again, a copied cookie from before worked again.
+    person = user_factory(full_name="Copied Cookie")
+    phone = app.test_client()
+    sign_in(phone, person)
+    assert _signed_in(phone)
+    assert post(client, f"/admin/users/{person.id}/disable").status_code == 302
+    assert post(client, f"/admin/users/{person.id}/enable").status_code == 302
+    assert not _signed_in(phone)
+    assert _signed_in_elsewhere(app, db.get(User, person.id))  # a fresh sign-in works

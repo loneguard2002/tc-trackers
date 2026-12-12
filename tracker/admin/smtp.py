@@ -7,6 +7,8 @@ because pointing the app at another server would send it the SMTP password or to
 
 from __future__ import annotations
 
+from email.utils import getaddresses
+
 from flask import abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import delete, select
 
@@ -22,6 +24,7 @@ from ..mail.compose import (
     PLACEHOLDERS,
     REPORT_SUBJECT_KEY,
     SAMPLE_CONTEXT,
+    normalise_recipient,
     render_subject,
     report_subject,
     unknown_placeholders,
@@ -45,6 +48,24 @@ def _smtp_values(db) -> dict[str, str]:
     values = {key: stored.get(key, "") for key in SMTP_KEYS}
     values["smtp_auth"] = values["smtp_auth"] or "none"
     return values
+
+
+FROM_ERROR = "The From address must be one email address, for example reports@tradition.com."
+
+
+def _sender_error(sender: str, allowed: list[str]) -> str | None:
+    """Why ``sender`` cannot be the From address, or ``None``. Every report goes To the From address, so it must be
+    exactly one address, at an allowed domain: a second address, or one outside, would receive a copy of every
+    tracker's report (security review 2026-12-01, finding 14). A display name ("Reports <reports@...>") is kept."""
+    found = getaddresses([sender])  # no strict=: the server runs Python 3.11, where it may not exist yet
+    if len(found) != 1:
+        return FROM_ERROR
+    email, error = normalise_recipient(found[0][1])
+    if error:
+        return FROM_ERROR
+    if not domains.is_allowed(email, allowed):
+        return f"The From address must be at {domains.listed(allowed)}."
+    return None
 
 
 def _submitted(before: dict[str, str], is_admin: bool) -> dict[str, str]:
@@ -113,6 +134,10 @@ def smtp():
                 abort(400, description=error)
             if allowed != domains_before and not is_admin:
                 abort(400, description=DOMAINS_LOCKED_MESSAGE)
+        if submitted["smtp_from"] and submitted["smtp_from"] != before["smtp_from"]:
+            error = _sender_error(submitted["smtp_from"], allowed)
+            if error:
+                abort(400, description=error)
         if allowed != domains_before:
             db.merge(AppSetting(key=domains.KEY, value="\n".join(allowed)))
             record(
@@ -187,7 +212,13 @@ def smtp():
                     + ([REPORT_SUBJECT_KEY] if subject != subject_before else [])
                     + ([access.INFOSEC_KEY] if infosec != infosec_before else [])
                     + ([access.REMINDER_DAYS_KEY] if days != days_before else [])
-                )
+                ),
+                # The sender itself, old and new: it decides who else receives every report (finding 14).
+                **(
+                    {"smtp_from": {"before": before["smtp_from"], "after": submitted["smtp_from"]}}
+                    if before["smtp_from"] != submitted["smtp_from"]
+                    else {}
+                ),
             },
         )
         db.commit()

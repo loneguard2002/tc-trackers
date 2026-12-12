@@ -41,6 +41,7 @@ Scope to settle in the spec:
 
 - **Browser name detection for feedback** (`tracker/feedback/views.py`, `describe_browser`): only "Edge on Windows" is tested. Add a parametrised test for Opera, Firefox, Chrome (including CriOS), Safari, the iOS, Android, macOS and Linux systems, a browser with no recognised system (name only) and an unrecognised agent (empty). Found in the feedback test review on 25 Nov 2026.
 - **Download limit test depends on speed** (`tests/test_export_limits.py`, `test_ten_downloads_a_minute_then_the_next_is_refused`): the ten downloads must finish inside the one-minute window. On a busy machine (for example `pytest -n 6` next to the browser tests) they take longer, the window moves on and the eleventh download is allowed, so the test fails. It passes on its own. Freeze the clock inside the test so it no longer depends on speed. Found on 1 Dec 2026 during the user guide build.
+- **Weekly update test depends on today's date** (`tests/test_entries.py`, `test_past_updates_list_only_weeks_that_have_started`): from 12 Dec 2026 it fails on main too, because the tracker's weeks are fixed while "today" moves on and a 17th week has started. Patch the views' `date` to a fixed day, as #153 did for the Settings test. Found on 12 Dec 2026 during the security fixes.
 
 ## 5. User guide follow-ups
 
@@ -57,3 +58,14 @@ Agreed with the What's new design (1 Dec 2026, `docs/superpowers/specs/2026-12-0
 
 - Fail a PR that changes screens without a change note in `changes/`, once CI exists (GitLab CI). Until then the PR template carries a reminder.
 - Email a short digest of newly published changes, once SMTP is set up.
+
+## 7. Security review of 1 December 2026, second batch
+
+The first batch (findings 1, 2, 4, 6, 7, 8, 12, 14, 15, 16 and 17) is fixed in `fix/security-review-batch-1`; 9 and 10 were already fixed. Each of these needs a ruling first. The finding files are in the owner's Mythos folder (`tc-trackers-findings.zip`).
+
+- **3. Passwords set by a delegated user manager survive promotion.** Making an account an administrator, or a holder of a permission set, does not change a password a non-administrator set for it. Ruling needed: refuse the promotion until an administrator resets the password, or reset it as part of the promotion.
+- **5. Stand-in account guard bypassed by granting access first.** A holder of Manage users and Manage teams can give an ordinary account access, then reset its password. Fix: refuse a non-administrator's password reset for an account they have given a role or team place (the mirror of `vouched_refusal`), and extend `raises_own_access` to accounts the actor vouched for.
+- **13. Removing members from a team that holds permission sets.** Adding is administrator-only; removing, and deleting such a team, are not. Fix: the same `team_holds_sets` refusal in the remove branch of `update_member` and in `delete_team`.
+- **11. Anyone can lock a named local account out of password sign-in.** Five wrong passwords block the account for everyone. Fix: key the account limit on the email and the source address together, with a higher limit per account alone as a backstop.
+- **2, remainder. Unencrypted delivery to a relay that offers no encryption.** With authentication "none", a server that does not offer STARTTLS still gets the report in clear text, so an attacker who strips the offer reads it. Ruling needed: require encryption unless a setting allows a plain relay.
+- **9 and 10.** Already fixed; mark them resolved in Claude Security.

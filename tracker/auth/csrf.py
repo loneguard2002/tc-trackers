@@ -54,6 +54,16 @@ def install_csrf(app: Flask) -> None:
             abort(400, description=NUL_MESSAGE)
 
     @app.before_request
+    def refuse_head_on_forms():
+        # Werkzeug answers HEAD with a GET view and leaves request.method as "HEAD", so a view that takes GET and
+        # POST and branches on `request.method == "GET"` would run its saving branch, with no token check (HEAD is
+        # not an unsafe method). Nothing needs HEAD on a form page, so it is refused (security review 2026-12-01,
+        # finding 16). HEAD on a page that only shows something still works.
+        rule = request.url_rule
+        if request.method == "HEAD" and rule is not None and "POST" in (rule.methods or ()):
+            abort(405)
+
+    @app.before_request
     def check_csrf():
         if request.method in UNSAFE_METHODS and request.endpoint not in CSRF_EXEMPT_ENDPOINTS:
             candidate = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
