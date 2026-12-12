@@ -129,7 +129,10 @@ def test_email_settings_holder_saves_the_sender_address(client, logged_in_user, 
     response = post(client, "/admin/smtp", {"smtp_from": "reports@example.com"})
     assert response.status_code == 302
     entry = db.scalar(select(AuditLog).where(AuditLog.action == "smtp_settings_updated"))
-    assert entry is not None and entry.detail == {"changed": ["smtp_from"]}
+    assert entry is not None and entry.detail == {
+        "changed": ["smtp_from"],
+        "smtp_from": {"before": "", "after": "reports@example.com"},  # security review 2026-12-01, finding 14
+    }
 
 
 def test_email_settings_holder_sees_the_server_read_only_and_cannot_change_it(client, logged_in_user, give_set, db):

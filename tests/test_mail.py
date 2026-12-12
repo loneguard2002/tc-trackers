@@ -6,6 +6,7 @@ import dataclasses
 import html
 import re
 import smtplib
+import ssl
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from types import SimpleNamespace
@@ -275,8 +276,8 @@ class FakeServer:
     features = {"starttls": ""}
     fail_send: Exception | None = None
 
-    def __init__(self, host, port, timeout=None):
-        self.host, self.port, self.timeout = host, port, timeout
+    def __init__(self, host, port, timeout=None, context=None):
+        self.host, self.port, self.timeout, self.context = host, port, timeout, context
         self.esmtp_features = dict(self.features)
         self.calls: list = []
         self.sent = None
@@ -285,8 +286,9 @@ class FakeServer:
     def ehlo(self):
         self.calls.append("ehlo")
 
-    def starttls(self):
+    def starttls(self, context=None):
         self.calls.append("starttls")
+        self.context = context
 
     def login(self, user, password):
         self.calls.append(("login", user, password))
@@ -347,6 +349,24 @@ def test_deliver_plain_uses_timeout_starttls_and_login(fake_smtp):
     assert server.timeout == 30
     assert "starttls" in server.calls and ("login", "u@example.com", "s3cret") in server.calls
     assert server.sent["From"] == "reports@example.com" == server.sent["To"]  # QUIT failure did not matter
+
+
+def _checks_the_server(context) -> bool:
+    return context is not None and context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+
+
+def test_encryption_checks_the_servers_certificate_and_name(monkeypatch, fake_smtp):
+    # Security review 2026-12-01, finding 2: the default context of smtplib checked neither.
+    smtp.deliver(simple_message(), cfg())
+    assert _checks_the_server(fake_smtp.instances[0].context)
+    smtp.deliver(simple_message(), cfg(smtp_port="465"))
+    assert _checks_the_server(fake_smtp.instances[1].context)
+
+
+def test_an_extra_authority_can_be_trusted_for_an_internal_relay(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        smtp.tls_context({"SMTP_CA_FILE": str(tmp_path / "missing.pem")})
+    assert _checks_the_server(smtp.tls_context({}))
 
 
 def test_deliver_refuses_credentials_without_encryption(fake_smtp):

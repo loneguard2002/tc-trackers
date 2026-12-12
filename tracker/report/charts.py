@@ -406,10 +406,17 @@ def cumulative_chart(rows: list[WeekRow], fmt: str = "svg") -> bytes:
     return _finish(fig, ax, bool(px or ax_), fmt)
 
 
+UNIT_MAX = 40  # trackers/forms.py LABEL_MAX
+
+
 def unit_title(unit_label: str, rest: str) -> str:
     """An axis title such as "Devices remaining": the unit with only its first letter raised ("kWh" stays "KWh",
-    never "Kwh"), or the rest alone, capitalised, without a unit."""
-    unit = unit_label.strip()
+    never "Kwh"), or the rest alone, capitalised, without a unit.
+
+    The unit is cut to the form's limit (a unit saved before the limit could be any length) and its ``$`` signs are
+    escaped, so matplotlib draws them as text instead of reading them as maths (security review 2026-12-01, finding
+    12)."""
+    unit = unit_label.strip()[:UNIT_MAX].replace("$", r"\$")
     return f"{unit[:1].upper()}{unit[1:]} {rest}" if unit else rest.capitalize()
 
 

@@ -55,7 +55,7 @@
     <section class="settings-section" aria-labelledby="section-auth">
       <header class="settings-section-head">
         <h2 id="section-auth">Authentication</h2>
-        <p>How the app signs in to the server. Credentials are only sent over an encrypted connection.</p>
+        <p>How the app signs in to the server. Credentials are only sent over an encrypted connection, to a server whose certificate is trusted and matches the SMTP host.</p>
       </header>
       {% call setting('Method', 'none: no sign-in. plain: user name and password. xoauth2: Microsoft 365 with an app registration.', 'smtp_auth') %}
       {% if server_locked %}

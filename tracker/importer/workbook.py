@@ -26,6 +26,7 @@ from ..auth.roles import give_creator_ownership
 from ..engine.weeks import MAX_WEEKS, max_last_week_ending, report_date_to_week_ending, week_endings
 from ..lists.catalogue import set_tracker_regions, tracker_labels
 from ..models import Group, ReportInput, Risk, Tracker, User, Week
+from ..trackers.forms import MAX_FIGURE, date_error, text_errors
 from ..trackers.targets import record_target_change
 
 SHEET_SETTINGS = "Settings"
@@ -41,7 +42,15 @@ RAG_VALUES = ("Green", "Amber", "Red")
 RISK_STATUSES = ("Open", "In progress", "Closed")
 REPORT_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 MAX_FORMULA_LENGTH = 200
-MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+# A workbook is read whole into memory, so its unpacked size is bounded well below what one worker can hold (security
+# review 2026-12-01, finding 4). The template unpacks to about 50 KB; a full two-year tracker stays far below these.
+MAX_UNCOMPRESSED_BYTES = 10 * 1024 * 1024
+MAX_MEMBER_BYTES = 5 * 1024 * 1024
+MAX_MEMBERS = 200
+TOO_LARGE_MESSAGE = (
+    "The workbook is too large to import (over 10 MB once unpacked). Remove the sheets the import does not use, or "
+    "copy the figures into the template from Import workbook."
+)
 
 _FORMULA_RE = re.compile(r"^=\s*[\d\s+\-*/().]+$")
 
@@ -222,6 +231,8 @@ def _non_negative(value, cell: str) -> int:
     number = _count(value, cell, default=0)
     if number < 0:
         raise ImportError_(f"{cell} must not be negative.")
+    if number > MAX_FIGURE:
+        raise ImportError_(f"{cell} must be at most {MAX_FIGURE:,}.")
     return number
 
 
@@ -247,8 +258,13 @@ def _open(path_or_file):
         data = bytes(path_or_file)
     try:
         with zipfile.ZipFile(BytesIO(data)) as archive:
-            if sum(info.file_size for info in archive.infolist()) > MAX_UNCOMPRESSED_BYTES:
-                raise ImportError_("The workbook is too large to import.")
+            members = archive.infolist()
+            if (
+                len(members) > MAX_MEMBERS
+                or sum(info.file_size for info in members) > MAX_UNCOMPRESSED_BYTES
+                or any(info.file_size > MAX_MEMBER_BYTES for info in members)
+            ):
+                raise ImportError_(TOO_LARGE_MESSAGE)
         return load_workbook(BytesIO(data), read_only=False, data_only=False)
     except ImportError_:
         raise
@@ -440,9 +456,12 @@ def create_tracker_from_preview(
 ) -> Tracker:
     """Add the tracker and its history to ``session`` (the caller commits). The caller checks the business line and
     regions; the command-line import passes neither, so the tracker shows them as not set until its next save."""
-    name = name.strip()
+    name, unit_label, group_label = name.strip(), unit_label.strip(), group_label.strip()
     if not name:
         raise ImportError_("A tracker name is required.")
+    errors = text_errors(name, unit_label, group_label)
+    if errors:
+        raise ImportError_(" ".join(errors))
     if preview.mismatch != 0 and not accept_mismatch:
         raise ImportMismatch(preview.mismatch)
     s = preview.settings
@@ -452,11 +471,19 @@ def create_tracker_from_preview(
         raise ImportError_(f"The imported week range is not valid: {exc}") from exc
     if not 1 <= s["moving_average_weeks"] <= 12:
         raise ImportError_("The moving-average period must be between 1 and 12.")
+    for label, key in (
+        ("The first report date", "first_week_ending"),
+        ("The last report date", "last_week_ending"),
+        ("The target completion date", "target_completion"),
+    ):
+        error = date_error(label, s.get(key))
+        if error:
+            raise ImportError_(error)
 
     tracker = Tracker(
         name=name,
-        unit_label=unit_label.strip(),
-        group_label=group_label.strip(),
+        unit_label=unit_label,
+        group_label=group_label,
         week_ending_weekday=s["weekday"],
         first_week_ending=s["first_week_ending"],
         last_week_ending=s["last_week_ending"],

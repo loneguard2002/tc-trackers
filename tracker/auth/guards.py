@@ -13,13 +13,17 @@ or gives them a tracker they could not reach. Every such change follows one patt
     db.commit()
 
 Validate the input (duplicates, names, stale ids) before calling ``raises_own_access``: its flush is where an
-``IntegrityError`` would otherwise surface. The two reads are separate READ COMMITTED reads, so a grant committed
-concurrently in between can only cause a wrongful refusal, never a missed promotion.
+``IntegrityError`` would otherwise surface.
+
+Guarded changes take turns: ``snapshot_access`` takes a database lock held until the change is saved or undone, so
+two requests from the same person (one joining an empty team, one moving a tracker under it) can never each check
+the state without the other and both pass (security review 2026-12-01, finding 1). Administrators take the lock too,
+so a guarded check never runs halfway through an administrator's change either.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from ..models import PermissionSetHolder, User
@@ -28,6 +32,13 @@ from .roles import ROLE_ORDER, tracker_roles
 SELF_PROMOTION_MESSAGE = "You cannot make a change that gives you more access to a tracker. Ask an administrator."
 # Adding a member to a team that holds a permission set chooses who holds the set, which is for administrators only.
 TEAM_WITH_SETS_MESSAGE = "This team holds permission sets, so only an administrator can add people to it."
+# The advisory lock every guarded change takes, until its transaction ends (report/limits.py uses 0x6578).
+ACCESS_LOCK = 0x6163
+
+
+def take_turns(session: Session) -> None:
+    """Wait until no other team or access change is in progress, and hold the turn until this transaction ends."""
+    session.execute(select(func.pg_advisory_xact_lock(ACCESS_LOCK)))
 
 
 def snapshot_access(session: Session, actor: User) -> dict[int, str] | None:
@@ -37,9 +48,11 @@ def snapshot_access(session: Session, actor: User) -> dict[int, str] | None:
     autoflush) and the guard would then compare the change with itself.
     """
     if actor.is_admin:
+        take_turns(session)
         return None
     if session.new or session.dirty or session.deleted:
         raise RuntimeError("snapshot_access must run before the change is made")
+    take_turns(session)
     return tracker_roles(session, actor)
 
 

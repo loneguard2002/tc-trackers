@@ -244,3 +244,16 @@ def test_status_mismatch_skips_complete_work():
     done = build_week_rows(WEEKS, TARGETS, actuals, 369, 0, 3, as_of=date(2026, 9, 25), weekday=FRI)
     positions = group_positions([GroupInput(1, "Group A", 369, 0, 0, None, None, None, False)], {1: 369})
     assert status_mismatch("Red", build_headline(done, positions, 0, date(2026, 10, 30), REPORT_WEEK)) is None
+
+
+def test_a_forecast_beyond_fifty_years_is_no_forecast():
+    # Security review 2026-12-01, finding 7: a large remaining figure at a crawl overflowed the date and failed Home.
+    weeks = week_endings(date(2026, 9, 4), date(2026, 9, 25))
+
+    def headline(scope: int, actuals: dict):
+        rows = build_week_rows(weeks, {}, actuals, scope, 0, 12, as_of=date(2026, 10, 1), weekday=FRI)
+        positions = group_positions([GroupInput(1, "Site", scope, 0, 0, None, None, None, False)], {})
+        return build_headline(rows, positions, 0, None, weeks[-1])
+
+    assert headline(2**31 - 1, {weeks[0]: 1}).forecast_completion is None
+    assert headline(500, {w: 10 for w in weeks}).forecast_completion == date(2027, 8, 13)  # 46 weeks on

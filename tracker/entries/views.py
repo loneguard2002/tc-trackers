@@ -293,7 +293,7 @@ def entries_csv(tracker_id: int):
     ).all()
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["Date", "Week ending", tracker.group_label or "Group", "Quantity", "Note"])
+    writer.writerow(["Date", "Week ending", _csv_cell(tracker.group_label or "Group"), "Quantity", "Note"])
     for e in entries:
         writer.writerow(
             [

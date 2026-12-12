@@ -267,6 +267,10 @@ def test_entries_csv_follows_the_filters(client, db, tracker_factory, user_facto
     assert lines[1:] == ["2026-10-21,2026-10-23,Site A,6,later", "2026-10-14,2026-10-16,Site A,5,'=HYPERLINK(1)"]
     lines = client.get(entry_url(tracker, ".csv?week=2026-10-23")).get_data(as_text=True).splitlines()
     assert len(lines) == 2 and lines[1].endswith(",later")
+    tracker.group_label = "=cmd|' /C calc'!A0"  # security review 2026-12-01, finding 6: the header is quoted too
+    db.commit()
+    header = client.get(entry_url(tracker, ".csv")).get_data(as_text=True).lstrip("\ufeff").splitlines()[0]
+    assert header == "Date,Week ending,'=cmd|' /C calc'!A0,Quantity,Note"
 
 
 def weekly_entries(db, tracker, group, weeks: int, per_week: int = 1, user=None, note="n"):

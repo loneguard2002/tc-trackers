@@ -1,10 +1,13 @@
 """The self-promotion guard (spec section 6.3); database required."""
 
+import threading
+
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from tracker.auth.guards import SELF_PROMOTION_MESSAGE, raises_own_access, snapshot_access
-from tracker.models import TeamMember, TrackerRole
+from tracker.models import TeamMember, TrackerRole, User
 from tracker.teams.tree import set_team_parents
 
 
@@ -130,3 +133,58 @@ def test_snapshot_after_the_change_is_refused(db, user_factory, team_factory, tr
     db.add(TeamMember(team_id=team.id, user_id=actor.id, role="owner"))
     with pytest.raises(RuntimeError, match="snapshot_access must run before the change is made"):
         snapshot_access(db, actor)
+
+
+@pytest.mark.parametrize("is_admin", [False, True])
+def test_two_guarded_changes_take_turns(db, _db_engine, user_factory, is_admin):
+    """Finding 1 of the 2026-12-01 security review: two requests at the same moment each checked the state without
+    the other's change. The second now waits until the first is saved, then checks the saved state."""
+    actor = user_factory(is_admin=is_admin)
+    first, second = Session(_db_engine), Session(_db_engine)
+    checked = threading.Event()
+
+    def other_request():
+        snapshot_access(second, second.get(User, actor.id))
+        checked.set()
+
+    try:
+        snapshot_access(first, first.get(User, actor.id))
+        thread = threading.Thread(target=other_request)
+        thread.start()
+        assert not checked.wait(0.5)  # waits while the first change is in progress
+        first.commit()
+        assert checked.wait(5)  # goes ahead once it is saved
+        thread.join()
+    finally:
+        second.rollback()
+        first.close()
+        second.close()
+
+
+def test_the_second_of_two_racing_changes_sees_the_first(db, _db_engine, user_factory, team_factory, tracker_factory):
+    """The race itself: joining an empty team, while moving a tracker under it, at the same moment."""
+    actor = user_factory()
+    team = team_factory()
+    tracker = tracker_factory()
+    join, move = Session(_db_engine), Session(_db_engine)
+    outcome = {}
+
+    def move_request():
+        before = snapshot_access(move, move.get(User, actor.id))
+        move.get(type(tracker), tracker.id).team_id = team.id
+        outcome["move_refused"] = raises_own_access(move, move.get(User, actor.id), before)
+
+    try:
+        before = snapshot_access(join, join.get(User, actor.id))
+        thread = threading.Thread(target=move_request)
+        thread.start()
+        join.add(TeamMember(team_id=team.id, user_id=actor.id, role="owner"))
+        assert raises_own_access(join, join.get(User, actor.id), before) is False  # an empty team reaches nothing
+        thread.join(0.5)  # without turns, the move would check and finish here, before the join is saved
+        join.commit()
+        thread.join(5)
+        assert outcome == {"move_refused": True}  # the move now sees the actor in the team
+    finally:
+        move.rollback()
+        join.close()
+        move.close()

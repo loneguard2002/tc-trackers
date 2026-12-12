@@ -21,7 +21,7 @@ from ..app_address import app_url
 from ..audit import record
 from ..auth.roles import lead_in_charge
 from ..mail import smtp
-from ..mail.compose import html_to_text
+from ..mail.compose import html_to_text, sanitise_subject
 from ..models import ReportInput, ReportReminder, ReportSend, Tracker, TrackerRole, User
 from .runner import next_send
 
@@ -37,7 +37,11 @@ def due_reminders(session, now_utc: datetime) -> list[tuple[int, date]]:
         select(Tracker).where(Tracker.status == "active", Tracker.schedule_enabled.is_(True)).order_by(Tracker.id)
     )
     for tracker in trackers:
-        fire = next_send(tracker, now_utc)
+        try:
+            fire = next_send(tracker, now_utc)
+        except (OverflowError, ValueError):  # dates at the calendar's edge: one tracker never stops the others' scan
+            logger.exception("Tracker %s has dates the reminder scan cannot use; skipped", tracker.id)
+            continue
         if fire is None or fire.astimezone(timezone.utc) - now_utc > WINDOW:
             continue
         week = fire.date()
@@ -73,7 +77,8 @@ def build_reminder(session, tracker: Tracker, week: date, fire: datetime, recipi
     link = f"{app_url(session)}/trackers/{tracker.id}/inputs?week={week.isoformat()}"
     page = render_template("mail/reminder.html", tracker=tracker, week=week, fire=fire, link=link)
     msg = EmailMessage()
-    msg["Subject"] = f"Weekly update needed: {tracker.name} report goes out {fire:%a %d %b at %H:%M}"
+    # Cleaned like the report subject: a line break in the name would otherwise refuse the whole message.
+    msg["Subject"] = sanitise_subject(f"Weekly update needed: {tracker.name} report goes out {fire:%a %d %b at %H:%M}")
     msg["To"] = ", ".join(recipients)
     msg.set_content(html_to_text(page) + "\n")
     msg.add_alternative(page, subtype="html")
@@ -117,15 +122,19 @@ def send_reminder(session, tracker_id: int, week: date, now_utc: datetime) -> bo
 
 def send_due_reminders(session, now_utc: datetime) -> int:
     """Send every due reminder; returns how many were sent. After a failed delivery the rest wait for the next run,
-    so a mail outage costs one attempt per run, not one per tracker, and never holds up the report sends."""
+    so a mail outage costs one attempt per run, not one per tracker, and never holds up the report sends. Any other
+    failure belongs to that one tracker, so the others still get theirs (security review 2026-12-01, finding 15)."""
     sent = 0
     for tracker_id, week in due_reminders(session, now_utc):
         try:
             sent += send_reminder(session, tracker_id, week, now_utc)
-        except Exception:
+        except smtp.MailError:
             session.rollback()
             logger.exception(
                 "The reminder for tracker %s, week %s could not be sent; trying next run", tracker_id, week
             )
             break
+        except Exception:
+            session.rollback()
+            logger.exception("The reminder for tracker %s, week %s failed; the others still go", tracker_id, week)
     return sent

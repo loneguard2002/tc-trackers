@@ -29,6 +29,9 @@ took the site down on 27 November 2026, when a release added a library (`nh3`) t
    ```bash
    sudo -u <service user> bash -c 'set -a; . <environment file>; set +a; cd /opt/tracker/app && /opt/tracker/venv/bin/flask --app "tracker.app:create_app()" load-changes'
    ```
+   Since the security fixes of December 2026 the app checks the mail server's certificate. If the mail server is an
+   internal relay whose certificate the server does not trust, set `SMTP_CA_FILE` in the service's environment file
+   to the path of the issuing authority's certificate (PEM) before restarting, or emails will fail.
 4. **Restart and check**:
 
    ```bash
@@ -38,3 +41,6 @@ took the site down on 27 November 2026, when a release added a library (`nh3`) t
    ```
 
    `alembic current` (with the environment as in step 3) should name the newest file in `migrations/versions`.
+
+   After an update that touches email, send a test from a tracker's Email tab (or Administration › Email settings ›
+   Feedback › Send a test) and check it arrives.

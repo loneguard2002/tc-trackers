@@ -12,6 +12,47 @@ from ..engine.weeks import first_week_ending, week_endings
 RAG_VALUES = ("Green", "Amber", "Red")
 WEEKDAY_ERROR = "The week-ending day cannot change once entries exist."
 
+# Limits from the 2026-12-01 security review (findings 7, 8, 12 and 15): text the charts draw is bounded, a name that
+# goes into an email subject holds no line break, dates stay well inside the calendar the code can count in, and a
+# figure fits the database's integer column.
+NAME_MAX, LABEL_MAX, DESCRIPTION_MAX = 150, 40, 2000
+EARLIEST_DATE, LATEST_DATE = date(2000, 1, 1), date(2100, 12, 31)
+MAX_FIGURE = 2**31 - 1
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def text_errors(name: str, unit_label: str, group_label: str, description: str = "") -> list[str]:
+    """The length and control-character errors of a tracker's texts (also used by Import workbook)."""
+    errors: list[str] = []
+    for label, value, most in (
+        ("The name", name, NAME_MAX),
+        ("The unit being counted", unit_label, LABEL_MAX),
+        ("The grouping label", group_label, LABEL_MAX),
+    ):
+        if len(value) > most:
+            errors.append(f"{label} must be at most {most} characters.")
+        if _CONTROL_RE.search(value):
+            errors.append(f"{label} cannot contain line breaks or other control characters.")
+    if len(description) > DESCRIPTION_MAX:
+        errors.append(f"The description must be at most {DESCRIPTION_MAX} characters.")
+    return errors
+
+
+def date_error(label: str, value: date | None) -> str | None:
+    """An error when ``value`` lies outside the years the app accepts (also used by Import workbook)."""
+    if value is not None and not EARLIEST_DATE <= value <= LATEST_DATE:
+        return f"{label} must be between {EARLIEST_DATE.year} and {LATEST_DATE.year}."
+    return None
+
+
+def figure_error(label: str, value: int | None) -> str | None:
+    """An error when ``value`` is negative or too large for the database."""
+    if value is None or value < 0:
+        return f"{label} must be a whole number, zero or more."
+    if value > MAX_FIGURE:
+        return f"{label} must be at most {MAX_FIGURE:,}."
+    return None
+
 
 def parse_date(value: str | None) -> date | None:
     try:
@@ -46,6 +87,7 @@ def validate_tracker_form(form: Mapping[str, str], *, locked_weekday: int | None
     }
     if not values["name"]:
         errors.append("A name is required.")
+    errors.extend(text_errors(values["name"], values["unit_label"], values["group_label"], values["description"]))
 
     weekday = parse_int(form.get("week_ending_weekday"))
     if weekday is None or not 0 <= weekday <= 6:
@@ -61,6 +103,12 @@ def validate_tracker_form(form: Mapping[str, str], *, locked_weekday: int | None
         errors.append("Enter a valid first week-ending date.")
     if last is None:
         errors.append("Enter a valid last week-ending date.")
+    for label, value in (("The first week-ending", start), ("The last week-ending", last)):
+        error = date_error(label, value)
+        if error:
+            errors.append(error)
+    if any(date_error("", value) for value in (start, last)):
+        start = last = None  # outside the calendar the week arithmetic can count in
     if weekday is not None and start is not None:
         first = first_week_ending(start, weekday)
         values["first_week_ending"] = first
@@ -81,10 +129,15 @@ def validate_tracker_form(form: Mapping[str, str], *, locked_weekday: int | None
     values["target_completion"] = parse_date(target)
     if target and values["target_completion"] is None:
         errors.append("Enter a valid target completion date.")
+    error = date_error("The target completion date", values["target_completion"])
+    if error:
+        errors.append(error)
 
     before = parse_int(form.get("completed_before_first") or "0")
     if before is None or before < 0:
         errors.append("The quantity completed before the first week must be zero or more.")
+    elif before > MAX_FIGURE:
+        errors.append(f"The quantity completed before the first week must be at most {MAX_FIGURE:,}.")
     values["completed_before_first"] = before
 
     average = parse_int(form.get("moving_average_weeks") or "3")
@@ -137,12 +190,18 @@ def validate_group_form(form: Mapping[str, str]) -> tuple[dict, list[str]]:
     name = _text(form, "name")
     if not name:
         errors.append("A name is required.")
+    elif len(name) > NAME_MAX:
+        errors.append(f"The name must be at most {NAME_MAX} characters.")
+    elif _CONTROL_RE.search(name):
+        errors.append("The name cannot contain line breaks or other control characters.")
     baseline = parse_int(form.get("baseline"))
-    if baseline is None or baseline < 0:
-        errors.append("The baseline must be a whole number, zero or more.")
+    error = figure_error("The baseline", baseline)
+    if error:
+        errors.append(error)
     starting = parse_int(form.get("starting_completed") or "0")
-    if starting is None or starting < 0:
-        errors.append("The starting completed figure must be a whole number, zero or more.")
+    error = figure_error("The starting completed figure", starting)
+    if error:
+        errors.append(error)
     return {"name": name, "baseline": baseline, "starting_completed": starting}, errors
 
 
